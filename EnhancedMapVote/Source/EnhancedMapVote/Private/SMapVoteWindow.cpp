@@ -3,6 +3,7 @@
 #include "Widgets/SOverlay.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SDPIScaler.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/Text/STextBlock.h"
@@ -33,6 +34,12 @@ namespace
 	const FLinearColor Dim(0.65f, 0.65f, 0.7f, 1.0f);
 	const FLinearColor MineTint(0.25f, 0.55f, 0.25f, 1.0f);
 	const FLinearColor RowTint(0.18f, 0.18f, 0.22f, 1.0f);
+
+	// layout in slate units (before the scale)
+	const float PanelPadX = 24.0f;
+	const float ScrollBarWidth = 20.0f;
+	const float MinRowWidth = 520.0f;
+	const float ColumnGap = 8.0f;
 }
 
 void SMapVoteWindow::Construct(const FArguments& InArgs)
@@ -41,31 +48,27 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 	OnClassic = InArgs._OnClassic;
 	OnClose = InArgs._OnClose;
 
-	ShadeBrush = ColorBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.75f));
+	Settings = FMapVoteSettings::Load();
 	PanelBrush = ColorBrush(FLinearColor(0.05f, 0.05f, 0.07f, 1.0f));
 	RowBrush = ColorBrush(FLinearColor(1.0f, 1.0f, 1.0f, 1.0f));
 	PlaceholderBrush = ColorBrush(FLinearColor(0.09f, 0.09f, 0.12f, 1.0f));
 	FontTitle = Lato(true, 28);
 	FontTimer = Lato(true, 24);
 	FontLabel = Lato(true, 14);
-	FontRow = Lato(false, 15);
-	FontRowSmall = Lato(false, 11);
+	FontRow = Lato(false, 19);
+	FontRowSmall = Lato(false, 13);
 	FontTile = Lato(true, 18);
+	FontStar = Lato(true, 24);
 
+	// one opaque panel over the whole screen: it hides the stock window, whose mouse cursor and input mode we use
 	ChildSlot
 	[
-		SNew(SBorder)
-		.BorderImage(&ShadeBrush)
-		.HAlign(HAlign_Center)
-		.VAlign(VAlign_Center)
-		[
-			SNew(SBox)
-			.WidthOverride(1200.0f)
-			.HeightOverride(860.0f)
+			SNew(SDPIScaler)
+			.DPIScale(this, &SMapVoteWindow::UiScale)
 			[
 				SNew(SBorder)
 				.BorderImage(&PanelBrush)
-				.Padding(FMargin(24.0f, 18.0f))
+				.Padding(FMargin(PanelPadX, 18.0f))
 				[
 					SNew(SVerticalBox)
 					// header: title, phase, countdown
@@ -106,7 +109,8 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 							.ContentPadding(FMargin(12.0f, 4.0f))
 							.OnClicked(this, &SMapVoteWindow::OnToggleView)
 							[
-								SAssignNew(ToggleLabel, STextBlock).Font(FontRowSmall).Text(FText::FromString(TEXT("Thumbnails")))
+								SAssignNew(ToggleLabel, STextBlock).Font(FontRowSmall)
+									.Text(FText::FromString(Settings.bThumbnails ? TEXT("Compact list") : TEXT("Thumbnails")))
 							]
 						]
 					]
@@ -126,7 +130,7 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 					]
 					+ SVerticalBox::Slot().FillHeight(1.0f)
 					[
-						SAssignNew(ListHolder, SBox)
+						SAssignNew(Scroll, SScrollBox)
 					]
 					// footer
 					+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)
@@ -153,10 +157,91 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 					]
 				]
 			]
-		]
 	];
+	ApplyLayout();
 	RebuildList();
 	RebuildNominated();
+}
+
+float SMapVoteWindow::ScaleForHeight(float PixelHeight)
+{
+	return FMath::Clamp(FMath::Sqrt(FMath::Max(PixelHeight, 1.0f) / 1080.0f), 0.8f, 2.0f);
+}
+
+float SMapVoteWindow::UiScale() const
+{
+	return ScaleForHeight(PixelSize.Y);
+}
+
+void SMapVoteWindow::ApplyLayout()
+{
+	const float Width = PixelSize.X / UiScale() - 2.0f * PanelPadX - ScrollBarWidth;
+	Columns = FMath::Max(1, FMath::FloorToInt((Width + ColumnGap) / (MinRowWidth + ColumnGap)));
+	RowWidth = FMath::FloorToFloat((Width - (Columns - 1) * ColumnGap) / Columns) - 1.0f;
+}
+
+void SMapVoteWindow::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
+{
+	const FVector2D Now = AllottedGeometry.Size * AllottedGeometry.Scale;
+	if (Now.X > 1.0f && Now.Y > 1.0f && !Now.Equals(PixelSize, 0.5f))
+	{
+		PixelSize = Now;
+		ApplyLayout();
+		RebuildList();
+	}
+}
+
+bool SMapVoteWindow::IsFavorite(const FString& Package) const
+{
+	return Settings.Favorites.Contains(Package);
+}
+
+FReply SMapVoteWindow::OnStarClicked(FString Package)
+{
+	if (Settings.Favorites.Remove(Package) == 0)
+	{
+		Settings.Favorites.Add(Package);
+	}
+	Settings.Save();
+	LastListSignature.Empty();
+	RebuildList();
+	return FReply::Handled();
+}
+
+TSharedRef<SWidget> SMapVoteWindow::MakeStar(const FString& Package)
+{
+	return SNew(SButton)
+		.ButtonColorAndOpacity(RowTint)
+		.ContentPadding(FMargin(0.0f))
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		.OnClicked(this, &SMapVoteWindow::OnStarClicked, Package)
+		[
+			SNew(SBox).WidthOverride(34.0f).HAlign(HAlign_Center)
+			[
+				SNew(STextBlock).Font(FontStar).Text(FText::FromString(TEXT("*")))
+				.ColorAndOpacity(FSlateColor(IsFavorite(Package) ? Gold : FLinearColor(0.3f, 0.3f, 0.35f, 1.0f)))
+			]
+		];
+}
+
+TArray<const FMapVoteEntry*> SMapVoteWindow::Rank(const TArray<FMapVoteEntry>& Sorted, const FString& NormQuery, const TArray<FString>& Favorites)
+{
+	TArray<const FMapVoteEntry*> Out;
+	for (int32 Tier = 0; Tier <= 3; ++Tier)
+	{
+		for (int32 Starred = 1; Starred >= 0; --Starred)
+		{
+			for (const FMapVoteEntry& E : Sorted)
+			{
+				if (Favorites.Contains(E.Package) == (Starred == 1) && MatchTier(NormQuery, E.Title, E.ShortName) == Tier)
+				{
+					Out.Add(&E);
+				}
+			}
+		}
+	}
+	return Out;
 }
 
 SMapVoteWindow::~SMapVoteWindow()
@@ -259,7 +344,7 @@ void SMapVoteWindow::Update(const TArray<FMapVoteEntry>& NewEntries, int32 Secon
 		: FString::Printf(TEXT("Your vote: %s"), *MyTitle)));
 
 	// rebuild only what changed: the list on new maps, votes, my vote, query or view; the strip on votes
-	FString ListSig = FString::Printf(TEXT("%d|%s|%s|"), bThumbnails ? 1 : 0, *Query, *MyVote);
+	FString ListSig = FString::Printf(TEXT("%d|%s|%s|"), Settings.bThumbnails ? 1 : 0, *Query, *MyVote);
 	FString NomSig = MyVote + TEXT("|");
 	for (const FMapVoteEntry& E : Entries)
 	{
@@ -294,12 +379,14 @@ void SMapVoteWindow::OnSearchChanged(const FText& Text)
 	Query = Normalize(Text.ToString());
 	LastListSignature.Empty();
 	RebuildList();
+	Scroll->ScrollToStart();
 }
 
 FReply SMapVoteWindow::OnToggleView()
 {
-	bThumbnails = !bThumbnails;
-	ToggleLabel->SetText(FText::FromString(bThumbnails ? TEXT("Compact list") : TEXT("Thumbnails")));
+	Settings.bThumbnails = !Settings.bThumbnails;
+	Settings.Save();
+	ToggleLabel->SetText(FText::FromString(Settings.bThumbnails ? TEXT("Compact list") : TEXT("Thumbnails")));
 	LastListSignature.Empty();
 	RebuildList();
 	return FReply::Handled();
@@ -347,7 +434,7 @@ const FSlateBrush* SMapVoteWindow::ScreenshotBrush(const FMapVoteEntry& Entry)
 TSharedRef<SWidget> SMapVoteWindow::MakeRow(const FMapVoteEntry& Entry)
 {
 	const bool bMine = Entry.Package == MyVote;
-	return SNew(SButton)
+	TSharedRef<SWidget> Vote = SNew(SButton)
 		.ButtonColorAndOpacity(bMine ? MineTint : RowTint)
 		.ContentPadding(FMargin(10.0f, 5.0f))
 		.OnClicked(this, &SMapVoteWindow::OnEntryClicked, Entry.Package)
@@ -370,6 +457,12 @@ TSharedRef<SWidget> SMapVoteWindow::MakeRow(const FMapVoteEntry& Entry)
 				SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Dim))
 				.Text(FText::FromString(Entry.ShortName != Entry.Title ? Entry.ShortName : FString()))
 			]
+		];
+	return SNew(SBox).WidthOverride(RowWidth)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.0f)[Vote]
+			+ SHorizontalBox::Slot().AutoWidth()[MakeStar(Entry.Package)]
 		];
 }
 
@@ -394,7 +487,7 @@ TSharedRef<SWidget> SMapVoteWindow::MakeTile(const FMapVoteEntry& Entry)
 			]
 		];
 	}
-	return SNew(SButton)
+	TSharedRef<SWidget> Vote = SNew(SButton)
 		.ButtonColorAndOpacity(bMine ? MineTint : RowTint)
 		.ContentPadding(FMargin(3.0f))
 		.OnClicked(this, &SMapVoteWindow::OnEntryClicked, Entry.Package)
@@ -418,62 +511,38 @@ TSharedRef<SWidget> SMapVoteWindow::MakeTile(const FMapVoteEntry& Entry)
 				]
 			]
 		];
+	return SNew(SOverlay)
+		+ SOverlay::Slot()[Vote]
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(6.0f)[MakeStar(Entry.Package)];
 }
 
 void SMapVoteWindow::RebuildList()
 {
-	if (!ListHolder.IsValid())
+	if (!Scroll.IsValid())
 	{
 		return;
 	}
-	TArray<const FMapVoteEntry*> Ranked;
-	for (int32 Tier = 0; Tier <= 3; ++Tier)
-	{
-		for (const FMapVoteEntry& E : Entries)
-		{
-			if (MatchTier(Query, E.Title, E.ShortName) == Tier)
-			{
-				Ranked.Add(&E);
-			}
-		}
-	}
+	const TArray<const FMapVoteEntry*> Ranked = Rank(Entries, Query, Settings.Favorites);
 	ShownCount = Ranked.Num();
 	CountLabel->SetText(CountText());
 
-	TSharedRef<SScrollBox> Scroll = SNew(SScrollBox);
-	if (bThumbnails)
+	// compact rows have a fixed width, so the wrap box puts them in columns, ordered left to right, then down
+	TSharedRef<SWrapBox> Wrap = SNew(SWrapBox).UseAllottedWidth(true)
+		.InnerSlotPadding(Settings.bThumbnails ? FVector2D(8.0f, 8.0f) : FVector2D(ColumnGap, 4.0f));
+	for (const FMapVoteEntry* E : Ranked)
 	{
-		TSharedRef<SWrapBox> Wrap = SNew(SWrapBox).UseAllottedWidth(true).InnerSlotPadding(FVector2D(8.0f, 8.0f));
-		for (const FMapVoteEntry* E : Ranked)
-		{
-			Wrap->AddSlot()[MakeTile(*E)];
-		}
-		Scroll->AddSlot()[Wrap];
+		Wrap->AddSlot()[Settings.bThumbnails ? MakeTile(*E) : MakeRow(*E)];
 	}
-	else
-	{
-		TSharedRef<SVerticalBox> Rows = SNew(SVerticalBox);
-		for (const FMapVoteEntry* E : Ranked)
-		{
-			Rows->AddSlot().AutoHeight().Padding(0, 0, 0, 3)[MakeRow(*E)];
-		}
-		Scroll->AddSlot()[Rows];
-	}
-	if (Ranked.Num() == 0 && Entries.Num() > 0)
+	Scroll->ClearChildren();
+	Scroll->AddSlot()[Wrap];
+	if (Ranked.Num() == 0)
 	{
 		Scroll->AddSlot()
 		[
-			SNew(STextBlock).Font(FontRow).ColorAndOpacity(FSlateColor(Dim)).Text(FText::FromString(TEXT("No map matches the search.")))
+			SNew(STextBlock).Font(FontRow).ColorAndOpacity(FSlateColor(Dim))
+			.Text(FText::FromString(Entries.Num() > 0 ? TEXT("No map matches the search.") : TEXT("Receiving the map list...")))
 		];
 	}
-	else if (Entries.Num() == 0)
-	{
-		Scroll->AddSlot()
-		[
-			SNew(STextBlock).Font(FontRow).ColorAndOpacity(FSlateColor(Dim)).Text(FText::FromString(TEXT("Receiving the map list...")))
-		];
-	}
-	ListHolder->SetContent(Scroll);
 }
 
 void SMapVoteWindow::RebuildNominated()

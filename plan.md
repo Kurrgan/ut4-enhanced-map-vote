@@ -1,4 +1,4 @@
-# MapVotePlus plan
+# EnhancedMapVote plan (renamed from MapVotePlus, 2026-12-03)
 
 Client-side C++ plugin for UT4 (client build 3525360) that replaces the end-of-match map vote window. Moved here
 from the planning session on 2026-12-03; status marks are kept up to date in this file.
@@ -40,12 +40,12 @@ against the shipped client.
 - **Fuzzy search:** case and punctuation ignored. Three tiers, each alphabetical: prefix (of the title, the short
   package name, or the name without its `DM-`/`CTF-` prefix), substring, letters in order.
 
-Source: `MapVotePlus/Source/MapVotePlus/Private/` (`MapVotePlusModule.cpp` takeover and feeding,
+Source: `EnhancedMapVote/Source/EnhancedMapVote/Private/` (`EnhancedMapVoteModule.cpp` takeover and feeding,
 `MapVoteGame.*` reflection and exports, `SMapVoteWindow.*` the window).
 Build: the library's `tools/ut4sdk/build_plugin.py` (see its `docs/plugin-workflow.md`):
 ```
 python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C:\Program Files\UnrealTournament"
-    --plugin MapVotePlus --out build/stage --deps Core,CoreUObject,SlateCore,Slate,InputCore,Json
+    --plugin EnhancedMapVote --out build/stage --deps Core,CoreUObject,SlateCore,Slate,InputCore,Json
 ```
 
 ## Stages
@@ -111,16 +111,24 @@ python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C
 - [todo] The DLL embeds this machine's source, PDB and mirror folder paths (no user name); strip them in the next
   build (relative source paths, `/PDBALTPATH`) before a wider release.
 
-## Next phase: screen scaling [next]
+## Next phase: full screen, scaling, saved options [built 2026-12-03, not yet tested in game]
 
-- Hub trial (user, 2026-12-03): the plugin works on hubs in the real game (a screenshot shows 255 maps listed).
-  The other Stage 3 hub checks (spectator, console, typing lag, name tiles, players without the plugin) were not
-  reported.
-- Problem: on a 4K fullscreen game the window is small, with small text. It is a fixed 1200 x 860 pixel box with
-  fixed font sizes, added straight to the viewport, so nothing scales it with the resolution; the stock dialog
-  behind it does scale.
-- Proposed: scale the whole window by viewport height / 1080 (engine SDPIScaler), following resolution changes.
-  Check the class against the client before use, and test at 1080p, 1440p and 4K.
+Approved plan (user). Hub trial of the earlier build: it works on hubs (255 maps listed); on 4K the 1200 x 860
+pixel box was small. The other hub checks (spectator, console, typing lag, name tiles, players without the plugin)
+were not reported.
+
+- **Cause:** we add our widget with the engine's `UGameViewportClient::AddViewportWidgetContent`; UT's override puts
+  stock dialogs on a 1920 x 1080 layer scaled to the screen (`SUTAspectPanel`). We keep the raw route (covers any
+  screen shape) and scale ourselves.
+- **Decisions (user):** scale `sqrt(height / 1080)` (1.00 / 1.15 / 1.41 at 1080p / 1440p / 4K); compact list in
+  several columns with larger text; rename from MapVotePlus before release; chat comes later.
+- Built: full-screen opaque panel in an engine `SDPIScaler` (size checked at startup), columns ordered left to
+  right, one persistent scroll box (the old code made a new one on each vote change), star buttons, saved
+  `Thumbnails` and `Favorites` in `Mod.ini` `[EnhancedMapVote]` (`FPaths::GeneratedConfigDir()`, as NetcodePlus).
+- The build now records no project or PDB paths in the DLL (mirror header paths remain).
+- [todo] Test at 1080p, 1440p, 4K and a live switch; scroll position on vote changes; stars and view remembered
+  across votes and a restart; vote, Classic, Close; then a hub trial.
+- Later: chat feed and chat entry in our window (covering the stock window hides its chat until then).
 
 ## Ideas, not in v1 (suggestions only)
 

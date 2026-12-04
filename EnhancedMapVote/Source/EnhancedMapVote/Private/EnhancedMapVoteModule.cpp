@@ -1,4 +1,4 @@
-// MapVotePlus, stage 2: the replacement vote window.
+// EnhancedMapVote, stage 2: the replacement vote window.
 //
 // During a stock map vote the stock dialog stays open underneath (it keeps UT's UI input mode and mouse cursor);
 // our window is laid over it in the game viewport. Votes are the stock RegisterVote, so they count exactly like
@@ -11,8 +11,8 @@
 #include "MapVoteGame.h"
 #include "SMapVoteWindow.h"
 
-DECLARE_LOG_CATEGORY_EXTERN(LogMapVotePlus, Log, All);
-DEFINE_LOG_CATEGORY(LogMapVotePlus);
+DECLARE_LOG_CATEGORY_EXTERN(LogEnhancedMapVote, Log, All);
+DEFINE_LOG_CATEGORY(LogEnhancedMapVote);
 
 using namespace MapVoteGame;
 
@@ -38,22 +38,48 @@ namespace
 			if (Got != C.Expected)
 			{
 				++Failures;
-				UE_LOG(LogMapVotePlus, Warning, TEXT("search self-test: '%s' vs %s gave %d, expected %d"), C.Query, C.Title, Got, C.Expected);
+				UE_LOG(LogEnhancedMapVote, Warning, TEXT("search self-test: '%s' vs %s gave %d, expected %d"), C.Query, C.Title, Got, C.Expected);
 			}
 		}
-		UE_LOG(LogMapVotePlus, Log, TEXT("search self-test: %d of %d passed"), (int32)ARRAY_COUNT(Cases) - Failures, (int32)ARRAY_COUNT(Cases));
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("search self-test: %d of %d passed"), (int32)ARRAY_COUNT(Cases) - Failures, (int32)ARRAY_COUNT(Cases));
+
+		TArray<FMapVoteEntry> Maps;
+		const TCHAR* const Names[] = { TEXT("Chill"), TEXT("Deck"), TEXT("Orchid") };  // already in title order
+		for (const TCHAR* N : Names)
+		{
+			FMapVoteEntry E;
+			E.Title = N;
+			E.ShortName = FString(TEXT("DM-")) + N;
+			E.Package = FString(TEXT("/Game/")) + N;
+			Maps.Add(E);
+		}
+		TArray<FString> Favorites;
+		Favorites.Add(TEXT("/Game/Orchid"));
+		auto Order = [&](const TCHAR* Query)
+		{
+			FString Out;
+			for (const FMapVoteEntry* E : SMapVoteWindow::Rank(Maps, SMapVoteWindow::Normalize(Query), Favorites))
+			{
+				Out += E->Title + TEXT(" ");
+			}
+			return Out.TrimTrailing();
+		};
+		// no search: the starred map leads; searching: a better match still comes before a starred weaker one
+		const bool bOrderOk = Order(TEXT("")) == TEXT("Orchid Chill Deck") && Order(TEXT("ch")) == TEXT("Chill Orchid");
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("favorite order self-test: %s; scale at 1080/1440/2160: %.2f %.2f %.2f"), bOrderOk ? TEXT("passed") : TEXT("FAILED"),
+			SMapVoteWindow::ScaleForHeight(1080.0f), SMapVoteWindow::ScaleForHeight(1440.0f), SMapVoteWindow::ScaleForHeight(2160.0f));
 	}
 }
 
-class FMapVotePlusModule : public IModuleInterface
+class FEnhancedMapVoteModule : public IModuleInterface
 {
 public:
 	virtual void StartupModule() override
 	{
-		UE_LOG(LogMapVotePlus, Log, TEXT("MapVotePlus loaded (stage 2 window)"));
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("EnhancedMapVote loaded (full screen window)"));
 		bExportsOk = ResolveExports();
 		SelfTestSearch();
-		TickHandle = FTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateRaw(this, &FMapVotePlusModule::Tick), 0.25f);
+		TickHandle = FTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateRaw(this, &FEnhancedMapVoteModule::Tick), 0.25f);
 	}
 
 	virtual void ShutdownModule() override
@@ -71,7 +97,7 @@ private:
 		{
 			bStructsChecked = true;
 			bStructsOk = CheckStructSizes();
-			UE_LOG(LogMapVotePlus, Log, TEXT("window %s"), bExportsOk && bStructsOk ? TEXT("enabled") :
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("window %s"), bExportsOk && bStructsOk ? TEXT("enabled") :
 				TEXT("DISABLED for this session (the stock vote window stays)"));
 		}
 
@@ -80,7 +106,7 @@ private:
 		if (MatchState != LastMatchState)
 		{
 			LastMatchState = MatchState;
-			UE_LOG(LogMapVotePlus, Log, TEXT("match state %s"), *MatchState.ToString());
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("match state %s"), *MatchState.ToString());
 		}
 		if (!GameState || MatchState != FName(TEXT("MapVoteHappening")))
 		{
@@ -108,7 +134,7 @@ private:
 			{
 				ClientHideMapVote(Controller);  // runs locally: closes the stock window too
 			}
-			UE_LOG(LogMapVotePlus, Log, TEXT("%s"), Action == EPending::Close ? TEXT("closed by the player") : TEXT("classic vote window chosen"));
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("%s"), Action == EPending::Close ? TEXT("closed by the player") : TEXT("classic vote window chosen"));
 			return true;
 		}
 
@@ -162,14 +188,14 @@ private:
 			return;
 		}
 		SAssignNew(Window, SMapVoteWindow)
-			.OnVote(FOnMapVoteChosen::CreateRaw(this, &FMapVotePlusModule::OnVote))
-			.OnClassic(FSimpleDelegate::CreateRaw(this, &FMapVotePlusModule::OnClassic))
-			.OnClose(FSimpleDelegate::CreateRaw(this, &FMapVotePlusModule::OnClose));
+			.OnVote(FOnMapVoteChosen::CreateRaw(this, &FEnhancedMapVoteModule::OnVote))
+			.OnClassic(FSimpleDelegate::CreateRaw(this, &FEnhancedMapVoteModule::OnClassic))
+			.OnClose(FSimpleDelegate::CreateRaw(this, &FEnhancedMapVoteModule::OnClose));
 		ViewportClient = Viewport;
 		OpenMapVote(LocalPlayer, GameState);  // the stock dialog underneath keeps UT's UI mode and cursor; no-op if open
 		AddViewportWidgetContent(Viewport, Window.ToSharedRef(), WindowZOrder);
 		Window->FocusSearch();
-		UE_LOG(LogMapVotePlus, Log, TEXT("window opened over the stock vote window"));
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("window opened over the stock vote window"));
 	}
 
 	void CloseWindow()
@@ -181,7 +207,7 @@ private:
 				RemoveViewportWidgetContent(Viewport, Window.ToSharedRef());
 			}
 			Window.Reset();
-			UE_LOG(LogMapVotePlus, Log, TEXT("window removed"));
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("window removed"));
 		}
 	}
 
@@ -196,11 +222,11 @@ private:
 			{
 				RegisterVote(PlayerState, Info);
 				MyVote = Package;
-				UE_LOG(LogMapVotePlus, Log, TEXT("voted for %s"), *Package);
+				UE_LOG(LogEnhancedMapVote, Log, TEXT("voted for %s"), *Package);
 				return;
 			}
 		}
-		UE_LOG(LogMapVotePlus, Warning, TEXT("vote for %s not cast: map no longer in the list"), *Package);
+		UE_LOG(LogEnhancedMapVote, Warning, TEXT("vote for %s not cast: map no longer in the list"), *Package);
 	}
 
 	void OnClassic() { Pending = EPending::Classic; }
@@ -218,4 +244,4 @@ private:
 	bool bDismissed = false;
 };
 
-IMPLEMENT_MODULE(FMapVotePlusModule, MapVotePlus)
+IMPLEMENT_MODULE(FEnhancedMapVoteModule, EnhancedMapVote)

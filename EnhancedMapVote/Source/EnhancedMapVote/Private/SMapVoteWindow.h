@@ -1,4 +1,5 @@
-// The MapVotePlus window: search, nominated maps on top, compact list or thumbnails, Classic and Close.
+// The EnhancedMapVote window (full screen): search, nominated maps on top, compact columns or thumbnails, starred
+// maps first, Classic and Close.
 // Pure engine Slate (no UT Slate classes). It knows nothing about the game: the module feeds it entries and
 // handles the three actions it reports.
 #pragma once
@@ -9,6 +10,7 @@
 #include "Styling/SlateBrush.h"
 #include "Fonts/SlateFontInfo.h"
 #include "UObject/WeakObjectPtr.h"
+#include "MapVoteSettings.h"
 
 class STextBlock;
 class SEditableTextBox;
@@ -16,6 +18,7 @@ class SVerticalBox;
 class SWrapBox;
 class SBox;
 class SScrollBox;
+class SDPIScaler;
 
 struct FMapVoteEntry
 {
@@ -39,6 +42,7 @@ public:
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
+	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
 	virtual ~SMapVoteWindow();
 
 	// Called by the module about four times a second with the live vote state.
@@ -50,8 +54,20 @@ public:
 	static int32 MatchTier(const FString& NormQuery, const FString& Title, const FString& ShortName);
 	static FString Normalize(const FString& In);
 
+	// Display order of the entries (already sorted by title) for a normalized query: match tier first, and inside
+	// each tier the starred maps lead. Public for the self-test.
+	static TArray<const FMapVoteEntry*> Rank(const TArray<FMapVoteEntry>& Sorted, const FString& NormQuery, const TArray<FString>& Favorites);
+
+	// Interface scale for a screen height in pixels: 1.00 at 1080p, 1.15 at 1440p, 1.41 at 4K.
+	static float ScaleForHeight(float PixelHeight);
+
 private:
 	void RebuildList();
+	void ApplyLayout();
+	float UiScale() const;
+	bool IsFavorite(const FString& Package) const;
+	FReply OnStarClicked(FString Package);
+	TSharedRef<SWidget> MakeStar(const FString& Package);
 	void RebuildNominated();
 	void OnSearchChanged(const FText& Text);
 	FReply OnToggleView();
@@ -70,7 +86,10 @@ private:
 	TArray<FMapVoteEntry> Entries;
 	FString Query;
 	FString MyVote;
-	bool bThumbnails = false;
+	FMapVoteSettings Settings;
+	FVector2D PixelSize = FVector2D(1920.0f, 1080.0f);  // our size on screen, from the last tick
+	int32 Columns = 3;       // compact list
+	float RowWidth = 600.0f; // compact list, in slate units
 	int32 ShownCount = 0;
 
 	TSharedPtr<STextBlock> TimerText;
@@ -80,16 +99,15 @@ private:
 	TSharedPtr<STextBlock> MyVoteText;
 	TSharedPtr<SEditableTextBox> SearchBox;
 	TSharedPtr<SWrapBox> NominatedBox;
-	TSharedPtr<SBox> ListHolder;
+	TSharedPtr<SScrollBox> Scroll;  // kept for the window's life, so rebuilding the list keeps the position
 
-	FSlateBrush ShadeBrush;
 	FSlateBrush PanelBrush;
 	FSlateBrush RowBrush;
 	FSlateBrush PlaceholderBrush;
 	TMap<FString, TSharedPtr<FSlateBrush>> ShotBrushes;
 	TArray<UObject*> RootedTextures;
 
-	FSlateFontInfo FontTitle, FontTimer, FontLabel, FontRow, FontRowSmall, FontTile;
+	FSlateFontInfo FontTitle, FontTimer, FontLabel, FontRow, FontRowSmall, FontTile, FontStar;
 	FString LastListSignature;
 	FString LastNominatedSignature;
 };

@@ -5,8 +5,10 @@
 #include "Styling/SlateTypes.h"
 #include "Fonts/SlateFontInfo.h"
 #include "Layout/Margin.h"
+#include "Widgets/Layout/SDPIScaler.h"
+#include <new>
 
-DECLARE_LOG_CATEGORY_EXTERN(LogMapVotePlus, Log, All);
+DECLARE_LOG_CATEGORY_EXTERN(LogEnhancedMapVote, Log, All);
 
 namespace MapVoteGame
 {
@@ -108,7 +110,7 @@ namespace MapVoteGame
 		PRemoveViewportWidgetContent = (FRemoveViewportWidgetContent)Export(Engine,
 			"?RemoveViewportWidgetContent@UGameViewportClient@@UEAAXV?$TSharedRef@VSWidget@@$0A@@@@Z");
 		const bool bOk = PClientHideMapVote && POpenMapVote && PRegisterVote && PAddViewportWidgetContent && PRemoveViewportWidgetContent;
-		UE_LOG(LogMapVotePlus, Log, TEXT("exports %s (hide %d, open %d, vote %d, add %d, remove %d)"), bOk ? TEXT("ok") : TEXT("MISSING"),
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("exports %s (hide %d, open %d, vote %d, add %d, remove %d)"), bOk ? TEXT("ok") : TEXT("MISSING"),
 			PClientHideMapVote != nullptr, POpenMapVote != nullptr, PRegisterVote != nullptr,
 			PAddViewportWidgetContent != nullptr, PRemoveViewportWidgetContent != nullptr);
 		return bOk;
@@ -119,6 +121,31 @@ namespace MapVoteGame
 	void RegisterVote(UObject* PlayerState, UObject* MapInfo) { PRegisterVote(PlayerState, MapInfo); }
 	void AddViewportWidgetContent(UObject* Viewport, TSharedRef<SWidget> Widget, int32 ZOrder) { PAddViewportWidgetContent(Viewport, Widget, ZOrder); }
 	void RemoveViewportWidgetContent(UObject* Viewport, TSharedRef<SWidget> Widget) { PRemoveViewportWidgetContent(Viewport, Widget); }
+
+	// SDPIScaler is a class, so reflection cannot report its size. Let the game's own constructor build one inside a
+	// larger buffer and look for writes past our compiled size. (It can only see members the constructor writes.)
+	static bool CheckScalerSize()
+	{
+		const int32 Size = (int32)sizeof(SDPIScaler);
+		__declspec(align(16)) static uint8 Buffer[sizeof(SDPIScaler) * 2];
+		FMemory::Memset(Buffer, 0xCD, sizeof(Buffer));
+		SDPIScaler* Scaler = ::new ((void*)Buffer) SDPIScaler();
+		int32 Written = 0;
+		for (int32 i = 0; i < (int32)sizeof(Buffer); ++i)
+		{
+			if (Buffer[i] != 0xCD)
+			{
+				Written = i + 1;
+			}
+		}
+		const bool bOk = Written <= Size;
+		if (bOk)
+		{
+			Scaler->~SDPIScaler();
+		}
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("class SDPIScaler: compiled %d, constructor writes up to %d %s"), Size, Written, bOk ? TEXT("") : TEXT("MISMATCH"));
+		return bOk;
+	}
 
 	bool CheckStructSizes()
 	{
@@ -143,8 +170,9 @@ namespace MapVoteGame
 			const int32 Live = S ? S->GetStructureSize() : -1;
 			const bool bMatch = Live == C.Compiled;
 			bAll &= bMatch;
-			UE_LOG(LogMapVotePlus, Log, TEXT("struct %s: compiled %d, game %d %s"), C.Name, C.Compiled, Live, bMatch ? TEXT("") : TEXT("MISMATCH"));
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("struct %s: compiled %d, game %d %s"), C.Name, C.Compiled, Live, bMatch ? TEXT("") : TEXT("MISMATCH"));
 		}
+		bAll &= CheckScalerSize();
 		return bAll;
 	}
 }
