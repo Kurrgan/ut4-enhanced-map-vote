@@ -85,12 +85,20 @@ python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C
 - Testing used a 120 s vote: `MapVoteTime=120` in the test server profile's `Game.ini`, written before the start
   (the profile is removed after each run). DLL tested: SHA256 `52EB2796...73F57`.
 
-### Stage 3: wider tests [todo]
+### Stage 3: wider tests [partly done 2026-12-03]
 
-- [todo] A run with the plugin folder removed is fully stock (the no-conflict check).
-- [todo] Hub trial by the user: many maps (open time, typing lag), players with and without the plugin, counts and
-  winner compared, together with UTVotingMod if the hub runs it.
-- [todo] Spectators (no window, as in stock), a late join during the vote, and a second vote in the same session.
+- [done] A run with the plugin folder moved out is stock (user: only the stock window, behaved normally; the vote
+  travelled to the picked map; no plugin lines in the client log).
+- [done] Late join during a vote (user disconnected while the vote ran and rejoined): our window opened again; in
+  the log a vote cast after rejoining travelled to the voted map.
+- [todo] Spectators (no window, as in stock).
+- [todo] A second vote watched on purpose in one client session (search box empty, no stale highlight, counts 0).
+  Windows did open for several votes per session, but this was not checked.
+- [todo] Hub trial by the user: many maps (open time, typing lag), missing maps (name tiles), players with and
+  without the plugin, counts and winner compared, together with UTVotingMod if the hub runs it.
+- Records: client `20261203-204937` (no plugin) and `-205450`, server `mapvote-stage3`, receipts
+  `seq-mapvote-stage3-stock-20261203-205224`, `-latejoin-20261203-205634` (invalid: `end` sent to an empty server
+  that was not in a running match) and `-latejoin2-20261203-205832`. Tripwire clean, install hashes identical.
 
 ### Stage 4: release [todo]
 
