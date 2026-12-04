@@ -1,0 +1,114 @@
+# MapVotePlus plan
+
+Client-side C++ plugin for UT4 (client build 3525360) that replaces the end-of-match map vote window. Moved here
+from the planning session on 2026-12-03; status marks are kept up to date in this file.
+
+Status legend: **[done]** finished and verified, **[next]** the next step, **[todo]** not started.
+
+## Goal (from the user)
+
+On the user's hub, the stock vote window shows large thumbnails sorted alphabetically. Most players lack most map
+paks, so most thumbnails are black, and finding one map among many is slow. The plugin adds:
+
+1. a **fuzzy search** box that narrows the list as you type;
+2. the **nominated maps** (maps with votes) and their live counts at the top;
+3. a **toggle** between a compact text list (the default, user's choice) and a thumbnail grid;
+4. a **Classic vote** button that shows the stock window instead (user's choice).
+
+**Hard rule:** it must not conflict with players who don't have the plugin, and every vote counts the same.
+The official Epic UT source is not available (user, 2026-12-03); we build against the public mirror, corrected
+against the shipped client.
+
+## Design (as built)
+
+- **Client only, nothing on the server.** No replicated classes, RPCs or content, so the network traffic is stock.
+  Votes go through the stock `AUTPlayerState::RegisterVote`, so they count exactly like stock-window votes, and
+  players without the plugin keep the stock window and see the same counts.
+- **Over the stock window, not instead of it:** during `MapVoteHappening` the stock dialog stays open underneath (it
+  keeps UT's UI input mode and mouse cursor). Our window is an engine Slate widget added to the game viewport above
+  it (`UGameViewportClient::AddViewportWidgetContent`, z-order 250; UT dialogs use 200). Classic removes our layer;
+  Close removes ours and calls `ClientHideMapVote` for the stock one. Our layer is removed when the match state
+  changes (travel).
+- **No game headers:**
+  - UT and Engine objects are read through CoreUObject reflection (`UTLocalPlayer.PlayerController`,
+    `PlayerState`, `ViewportClient`, `UTGameState.MatchState/MapVoteList/MapVoteListCount/VoteTimer`, map info
+    `Title/MapPackageName/VoteCount/MapScreenshot`).
+  - UT and Engine functions are called through their exported decorated names (`GetProcAddress`), so no vtable index
+    is assumed.
+  - Only engine Slate classes are compiled in. Their vtable was checked against the client, and every Slate struct
+    size is checked at startup against the game's reflection; any mismatch disables our window (stock stays).
+- **Fuzzy search:** case and punctuation ignored. Three tiers, each alphabetical: prefix (of the title, the short
+  package name, or the name without its `DM-`/`CTF-` prefix), substring, letters in order.
+
+Source: `MapVotePlus/Source/MapVotePlus/Private/` (`MapVotePlusModule.cpp` takeover and feeding,
+`MapVoteGame.*` reflection and exports, `SMapVoteWindow.*` the window).
+Build: the library's `tools/ut4sdk/build_plugin.py` (see its `docs/plugin-workflow.md`):
+```
+python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C:\Program Files\UnrealTournament"
+    --plugin MapVotePlus --out build/stage --deps Core,CoreUObject,SlateCore,Slate,InputCore,Json
+```
+
+## Stages
+
+### Stage 0: build kit [done 2026-12-03]
+
+- [done] Read NetcodePlus for patterns; dumped client exports and the imports of working client plugins.
+- [done] Visual Studio 2017 Community with the v140 toolset and the Windows 8.1 and 10 SDKs (installed by the user).
+- [done] Mirror `JimmieKJ/unrealTournament` `clean-master` (4.15 CL 3228288) at `D:\UT4Mirror`. Its dependency
+  download is gone (Epic's CDN answers 403), so the planned engine build was replaced by compiling directly against
+  mirror headers.
+- [done] Kit in the library's `tools/ut4sdk/`: `pe_symbols.py`, `stub_uht.py`, `build_plugin.py`,
+  `vtable_dump.py`.
+- [done] Module manifest: optional for client plugins. A module API version resource (`RCDATA 191`, "3525109") is
+  required.
+- [done] Gate: the hello plugin loaded in the test client; the reflected `MapVoteList` offset matched (0xa30).
+
+### Stage 1: hello vote [done 2026-12-03]
+
+- [done] The isolated test server runs the stock vote (37 s after `EndGame`, 18 DM maps, `?NextMap=1` travel).
+- [done] In the test client the plugin closed the stock window, reopened it, and voted through `RegisterVote`; the
+  server counted it and travelled to the voted map.
+
+### Stage 2: the window [mostly done 2026-12-03]
+
+- [done] Window over the stock dialog: header and countdown, search, "n of N maps", nominated strip, compact list,
+  thumbnail toggle (code written), Classic, Close. Votes from our window counted on the server next to a fixture's
+  vote; the nominated strip showed both; my vote highlighted green (user screenshots,
+  `<library>/build/mapvote/screenshots/`).
+- [done] Fuzzy search tried by the user ("seems to work nice"); a self-test of the tiers passes in the client log.
+- [done] Window removed cleanly when the server travels.
+- [todo] **Make the panel fully opaque:** the stock window shows faintly through it (alpha 0.97).
+- [todo] **Thumbnail view:** not yet looked at by the user. Check that screenshots appear for installed maps, the
+  name tiles for missing ones, and toggling both ways.
+- [todo] **Close button:** not yet tried. It should remove ours and the stock window; the in-game menu's MAP VOTE
+  should then still open the stock one.
+- [todo] The "FINAL ROUND" label and the cull (fewer maps in the last 10 s) were not watched.
+- [todo] **Testing time:** the stock vote is 30 s. For testing, set `MapVoteTime` higher in the test server
+  profile's `Game.ini` (`[/Script/UnrealTournament.UTGameMode]`; config only, not a URL option). Ask before editing
+  the test profile.
+
+### Stage 3: wider tests [todo]
+
+- [todo] A run with the plugin folder removed is fully stock (the no-conflict check).
+- [todo] Hub trial by the user: many maps (open time, typing lag), players with and without the plugin, counts and
+  winner compared, together with UTVotingMod if the hub runs it.
+- [todo] Spectators (no window, as in stock), a late join during the vote, and a second vote in the same session.
+
+### Stage 4: release [todo]
+
+- [todo] Zip: `MapVotePlus/MapVotePlus.uplugin` + `Binaries/Win64/UE4-MapVotePlus-Win64-Shipping.dll`, installed by
+  unzipping into `<UT>/UnrealTournament/Plugins/`, removed by deleting the folder. Player README with SHA256.
+
+## Ideas, not in v1 (suggestions only)
+
+Remembering the view choice per player, number-key voting, a chat box, a player-count hint per map, the stock
+window's chat panel and player list.
+
+## Records
+
+- Test receipts (library `build/env/frida/receipts/`): `seq-mapvote-timeline-20261203-192137`,
+  `seq-mapvote-stage1-20261203-193248`, `seq-mapvote-stage2-20261203-195103` and `-195635`.
+- Client runs (library `build/clienttest/`): `20261203-191354` (gate), `-193052` (stage 1), `-194758` (stage 2).
+- Server sequences (library `tools/frida/sequences/`): `mapvote_start.json`, `mapvote_timeline.json`,
+  `mapvote_stage1.json`, `mapvote_stage2.json`; tail `tools/frida/tails/mapvote.js`.
+- Workflow and kit findings: the library's `docs/plugin-workflow.md`. Study: `docs/map-vote-study.md`.

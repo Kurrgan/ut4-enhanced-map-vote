@@ -1,115 +1,47 @@
-// MapVotePlus, stage 1 "hello vote": during a stock map vote, log the list, close the stock window, reopen it,
-// then cast one stock vote. Proves the takeover and voting paths before any UI is built.
+// MapVotePlus, stage 2: the replacement vote window.
 //
-// Uses only Core and CoreUObject headers. Game objects are found and read through reflection; the three UT
-// functions we call are the game's own exported wrappers, called through their decorated names, so no UT or
-// Engine class layout or vtable order is compiled in (docs/plugin-workflow.md in the library).
+// During a stock map vote the stock dialog stays open underneath (it keeps UT's UI input mode and mouse cursor);
+// our window is laid over it in the game viewport. Votes are the stock RegisterVote, so they count exactly like
+// votes cast in the stock window, and players without the plugin are unaffected. Classic removes our layer and
+// shows the stock window; Close removes both.
 
 #include "CoreMinimal.h"
 #include "Modules/ModuleManager.h"
 #include "Containers/Ticker.h"
-#include "HAL/PlatformTime.h"
-#include "UObject/UObjectIterator.h"
-#include "UObject/UnrealType.h"
-#include "UObject/Package.h"
-#include "Windows/WindowsHWrapper.h"
+#include "MapVoteGame.h"
+#include "SMapVoteWindow.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogMapVotePlus, Log, All);
+DECLARE_LOG_CATEGORY_EXTERN(LogMapVotePlus, Log, All);
+DEFINE_LOG_CATEGORY(LogMapVotePlus);
 
-// Offset of AUTGameState::MapVoteList in build 3525360's shipping client (tools/dll_reflect.py, client DLL).
-static const int32 ExpectedMapVoteListOffset = 0xa30;
+using namespace MapVoteGame;
 
 namespace
 {
-	// --- reflection helpers -------------------------------------------------------------------------------------
-	UClass* FindNativeClass(const TCHAR* Name)
-	{
-		return FindObject<UClass>(ANY_PACKAGE, Name);
-	}
+	const int32 WindowZOrder = 250;  // above UT dialogs (UUTLocalPlayer::OpenDialog uses 200)
 
-	UObject* FindLiveInstance(UClass* Class)
+	void SelfTestSearch()
 	{
-		if (!Class)
+		struct FCase { const TCHAR* Query; const TCHAR* Title; const TCHAR* Short; int32 Expected; };
+		const FCase Cases[] = {
+			{ TEXT(""), TEXT("Chill"), TEXT("DM-Chill"), 0 },
+			{ TEXT("chi"), TEXT("Chill"), TEXT("DM-Chill"), 1 },
+			{ TEXT("dm-ch"), TEXT("Chill"), TEXT("DM-Chill"), 1 },
+			{ TEXT("tower"), TEXT("The Bio Tower"), TEXT("DM-BioTower"), 2 },
+			{ TEXT("fce"), TEXT("Face"), TEXT("CTF-Face"), 3 },
+			{ TEXT("xyz"), TEXT("Chill"), TEXT("DM-Chill"), -1 },
+		};
+		int32 Failures = 0;
+		for (const FCase& C : Cases)
 		{
-			return nullptr;
-		}
-		for (TObjectIterator<UObject> It; It; ++It)
-		{
-			UObject* Obj = *It;
-			if (Obj->IsA(Class) && !Obj->HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject) && !Obj->IsPendingKill())
+			const int32 Got = SMapVoteWindow::MatchTier(SMapVoteWindow::Normalize(C.Query), C.Title, C.Short);
+			if (Got != C.Expected)
 			{
-				return Obj;
+				++Failures;
+				UE_LOG(LogMapVotePlus, Warning, TEXT("search self-test: '%s' vs %s gave %d, expected %d"), C.Query, C.Title, Got, C.Expected);
 			}
 		}
-		return nullptr;
-	}
-
-	FString ReadString(UObject* Obj, const TCHAR* Prop)
-	{
-		UStrProperty* P = Obj ? FindField<UStrProperty>(Obj->GetClass(), Prop) : nullptr;
-		return P ? P->GetPropertyValue_InContainer(Obj) : FString();
-	}
-
-	int32 ReadInt(UObject* Obj, const TCHAR* Prop)
-	{
-		UIntProperty* P = Obj ? FindField<UIntProperty>(Obj->GetClass(), Prop) : nullptr;
-		return P ? P->GetPropertyValue_InContainer(Obj) : -1;
-	}
-
-	FName ReadName(UObject* Obj, const TCHAR* Prop)
-	{
-		UNameProperty* P = Obj ? FindField<UNameProperty>(Obj->GetClass(), Prop) : nullptr;
-		return P ? P->GetPropertyValue_InContainer(Obj) : NAME_None;
-	}
-
-	UObject* ReadObject(UObject* Obj, const TCHAR* Prop)
-	{
-		UObjectPropertyBase* P = Obj ? FindField<UObjectPropertyBase>(Obj->GetClass(), Prop) : nullptr;
-		return P ? P->GetObjectPropertyValue_InContainer(Obj) : nullptr;
-	}
-
-	TArray<UObject*> ReadObjectArray(UObject* Obj, const TCHAR* Prop)
-	{
-		TArray<UObject*> Out;
-		UArrayProperty* ListProp = Obj ? FindField<UArrayProperty>(Obj->GetClass(), Prop) : nullptr;
-		UObjectPropertyBase* Inner = ListProp ? Cast<UObjectPropertyBase>(ListProp->Inner) : nullptr;
-		if (ListProp && Inner)
-		{
-			FScriptArrayHelper List(ListProp, ListProp->ContainerPtrToValuePtr<void>(Obj));
-			for (int32 i = 0; i < List.Num(); ++i)
-			{
-				Out.Add(Inner->GetObjectPropertyValue(List.GetRawPtr(i)));
-			}
-		}
-		return Out;
-	}
-
-	// --- the game's exported functions --------------------------------------------------------------------------
-	// x64 MSVC member functions take `this` in the first argument register, so a plain function pointer with the
-	// object as first parameter calls the exported non-virtual entry directly (no vtable slot assumed).
-	void* UTExport(const char* Decorated)
-	{
-		HMODULE UT = ::GetModuleHandleW(L"UE4-UnrealTournament-Win64-Shipping.dll");
-		return UT ? (void*)::GetProcAddress(UT, Decorated) : nullptr;
-	}
-
-	typedef void (*FClientHideMapVote)(UObject* PlayerController);
-	typedef void (*FOpenMapVote)(UObject* LocalPlayer, UObject* GameState);
-	typedef void (*FRegisterVote)(UObject* PlayerState, UObject* MapInfo);
-
-	FClientHideMapVote ClientHideMapVote = nullptr;
-	FOpenMapVote OpenMapVote = nullptr;
-	FRegisterVote RegisterVote = nullptr;
-
-	bool ResolveExports()
-	{
-		ClientHideMapVote = (FClientHideMapVote)UTExport("?ClientHideMapVote@AUTPlayerController@@UEAAXXZ");
-		OpenMapVote = (FOpenMapVote)UTExport("?OpenMapVote@UUTLocalPlayer@@UEAAXPEAVAUTGameState@@@Z");
-		RegisterVote = (FRegisterVote)UTExport("?RegisterVote@AUTPlayerState@@UEAAXPEAVAUTReplicatedMapInfo@@@Z");
-		UE_LOG(LogMapVotePlus, Log, TEXT("exports: ClientHideMapVote %s, OpenMapVote %s, RegisterVote %s"),
-			ClientHideMapVote ? TEXT("ok") : TEXT("MISSING"), OpenMapVote ? TEXT("ok") : TEXT("MISSING"),
-			RegisterVote ? TEXT("ok") : TEXT("MISSING"));
-		return ClientHideMapVote && OpenMapVote && RegisterVote;
+		UE_LOG(LogMapVotePlus, Log, TEXT("search self-test: %d of %d passed"), (int32)ARRAY_COUNT(Cases) - Failures, (int32)ARRAY_COUNT(Cases));
 	}
 }
 
@@ -118,139 +50,172 @@ class FMapVotePlusModule : public IModuleInterface
 public:
 	virtual void StartupModule() override
 	{
-		UE_LOG(LogMapVotePlus, Log, TEXT("MapVotePlus loaded (stage 1 hello vote)"));
+		UE_LOG(LogMapVotePlus, Log, TEXT("MapVotePlus loaded (stage 2 window)"));
 		bExportsOk = ResolveExports();
+		SelfTestSearch();
 		TickHandle = FTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateRaw(this, &FMapVotePlusModule::Tick), 0.25f);
 	}
 
 	virtual void ShutdownModule() override
 	{
 		FTicker::GetCoreTicker().RemoveTicker(TickHandle);
+		CloseWindow();
 	}
 
 private:
-	enum class EStep { Idle, ListLogged, Closed, Reopened, Voted };
+	enum class EPending { None, Classic, Close };
 
 	bool Tick(float DeltaTime)
 	{
-		UClass* GameStateClass = FindNativeClass(TEXT("UTGameState"));
-		if (GameStateClass && !bReportedOffset)
+		if (!bStructsChecked && FindNativeClass(TEXT("UTGameState")))
 		{
-			bReportedOffset = true;
-			UArrayProperty* ListProp = FindField<UArrayProperty>(GameStateClass, TEXT("MapVoteList"));
-			const int32 Offset = ListProp ? ListProp->GetOffset_ForInternal() : -1;
-			UE_LOG(LogMapVotePlus, Log, TEXT("UTGameState.MapVoteList offset 0x%x (expected 0x%x): %s"),
-				Offset, ExpectedMapVoteListOffset, Offset == ExpectedMapVoteListOffset ? TEXT("match") : TEXT("MISMATCH"));
+			bStructsChecked = true;
+			bStructsOk = CheckStructSizes();
+			UE_LOG(LogMapVotePlus, Log, TEXT("window %s"), bExportsOk && bStructsOk ? TEXT("enabled") :
+				TEXT("DISABLED for this session (the stock vote window stays)"));
 		}
 
-		UObject* GameState = FindLiveInstance(GameStateClass);
-		if (!GameState)
-		{
-			return true;
-		}
+		UObject* GameState = FindLiveInstance(FindNativeClass(TEXT("UTGameState")));
 		const FName MatchState = ReadName(GameState, TEXT("MatchState"));
 		if (MatchState != LastMatchState)
 		{
 			LastMatchState = MatchState;
 			UE_LOG(LogMapVotePlus, Log, TEXT("match state %s"), *MatchState.ToString());
-			if (MatchState != FName(TEXT("MapVoteHappening")))
-			{
-				Step = EStep::Idle;
-			}
 		}
-		if (MatchState != FName(TEXT("MapVoteHappening")) || !bExportsOk)
+		if (!GameState || MatchState != FName(TEXT("MapVoteHappening")))
 		{
+			CloseWindow();
+			bDismissed = false;
+			MyVote.Empty();
+			return true;
+		}
+		if (!bExportsOk || !bStructsOk)
+		{
+			return true;
+		}
+
+		UObject* LocalPlayer = FindLiveInstance(FindNativeClass(TEXT("UTLocalPlayer")));
+		UObject* Controller = ReadObject(LocalPlayer, TEXT("PlayerController"));
+		UObject* PlayerState = ReadObject(Controller, TEXT("PlayerState"));
+
+		if (Pending != EPending::None)
+		{
+			const EPending Action = Pending;
+			Pending = EPending::None;
+			CloseWindow();
+			bDismissed = true;
+			if (Action == EPending::Close && Controller)
+			{
+				ClientHideMapVote(Controller);  // runs locally: closes the stock window too
+			}
+			UE_LOG(LogMapVotePlus, Log, TEXT("%s"), Action == EPending::Close ? TEXT("closed by the player") : TEXT("classic vote window chosen"));
 			return true;
 		}
 
 		const TArray<UObject*> List = ReadObjectArray(GameState, TEXT("MapVoteList"));
 		const int32 Expected = ReadInt(GameState, TEXT("MapVoteListCount"));
 		const bool bComplete = List.Num() > 0 && List.Num() == Expected && !List.Contains(nullptr);
-		const double Now = FPlatformTime::Seconds();
 
-		UObject* LocalPlayer = FindLiveInstance(FindNativeClass(TEXT("UTLocalPlayer")));
-		UObject* Controller = ReadObject(LocalPlayer, TEXT("PlayerController"));
-		UObject* PlayerState = ReadObject(Controller, TEXT("PlayerState"));
-
-		switch (Step)
+		if (!Window.IsValid() && !bDismissed && bComplete && LocalPlayer && Controller && PlayerState && !IsSpectator(PlayerState))
 		{
-		case EStep::Idle:
-			if (bComplete)
+			OpenWindow(LocalPlayer, GameState);
+		}
+		if (Window.IsValid())
+		{
+			TArray<FMapVoteEntry> Entries;
+			for (UObject* Info : List)
 			{
-				FString Lines;
-				for (UObject* Info : List)
+				if (!Info)
 				{
-					Lines += FString::Printf(TEXT("\n  %s | %s | votes %d"), *ReadString(Info, TEXT("Title")),
-						*ReadString(Info, TEXT("MapPackageName")), ReadInt(Info, TEXT("VoteCount")));
+					continue;
 				}
-				UE_LOG(LogMapVotePlus, Log, TEXT("vote list complete (%d), timer %d, player %s, controller %s, state %s:%s"),
-					List.Num(), ReadInt(GameState, TEXT("VoteTimer")), *GetNameSafe(LocalPlayer), *GetNameSafe(Controller),
-					*GetNameSafe(PlayerState), *Lines);
-				Step = EStep::ListLogged;
-				StepTime = Now;
-			}
-			break;
-		case EStep::ListLogged:
-			if (Controller && Now - StepTime > 3.0)
-			{
-				ClientHideMapVote(Controller);
-				UE_LOG(LogMapVotePlus, Log, TEXT("closed the stock vote window (ClientHideMapVote on %s)"), *GetNameSafe(Controller));
-				Step = EStep::Closed;
-				StepTime = Now;
-			}
-			break;
-		case EStep::Closed:
-			if (LocalPlayer && Now - StepTime > 4.0)
-			{
-				OpenMapVote(LocalPlayer, GameState);
-				UE_LOG(LogMapVotePlus, Log, TEXT("reopened the stock vote window (OpenMapVote)"));
-				Step = EStep::Reopened;
-				StepTime = Now;
-			}
-			break;
-		case EStep::Reopened:
-			if (PlayerState && Now - StepTime > 3.0)
-			{
-				UObject* Target = List[0];
-				for (UObject* Info : List)
+				FMapVoteEntry E;
+				E.Info = Info;
+				E.Title = ReadString(Info, TEXT("Title"));
+				E.Package = ReadString(Info, TEXT("MapPackageName"));
+				int32 Slash;
+				E.ShortName = E.Package.FindLastChar(TEXT('/'), Slash) ? E.Package.Mid(Slash + 1) : E.Package;
+				if (E.Title.IsEmpty())
 				{
-					if (ReadString(Info, TEXT("MapPackageName")).EndsWith(TEXT("/DM-Chill")))
-					{
-						Target = Info;
-					}
+					E.Title = E.ShortName;
 				}
-				RegisterVote(PlayerState, Target);
-				UE_LOG(LogMapVotePlus, Log, TEXT("voted for %s (%s) through RegisterVote on %s"),
-					*ReadString(Target, TEXT("Title")), *ReadString(Target, TEXT("MapPackageName")), *GetNameSafe(PlayerState));
-				Step = EStep::Voted;
-				StepTime = Now;
+				E.Votes = FMath::Max(ReadInt(Info, TEXT("VoteCount")), 0);
+				E.Screenshot = ReadObject(Info, TEXT("MapScreenshot"));
+				Entries.Add(E);
 			}
-			break;
-		case EStep::Voted:
-			if (Now - StepTime > 2.0 && !bLoggedCount)
-			{
-				bLoggedCount = true;
-				for (UObject* Info : List)
-				{
-					if (ReadInt(Info, TEXT("VoteCount")) > 0)
-					{
-						UE_LOG(LogMapVotePlus, Log, TEXT("client sees %s with %d vote(s)"), *ReadString(Info, TEXT("Title")),
-							ReadInt(Info, TEXT("VoteCount")));
-					}
-				}
-			}
-			break;
+			Window->Update(Entries, ReadInt(GameState, TEXT("VoteTimer")), MyVote);
 		}
 		return true;
 	}
 
+	bool IsSpectator(UObject* PlayerState)
+	{
+		UBoolProperty* P = FindField<UBoolProperty>(PlayerState->GetClass(), TEXT("bOnlySpectator"));
+		return P && P->GetPropertyValue_InContainer(PlayerState);
+	}
+
+	void OpenWindow(UObject* LocalPlayer, UObject* GameState)
+	{
+		UObject* Viewport = ReadObject(LocalPlayer, TEXT("ViewportClient"));
+		if (!Viewport)
+		{
+			return;
+		}
+		SAssignNew(Window, SMapVoteWindow)
+			.OnVote(FOnMapVoteChosen::CreateRaw(this, &FMapVotePlusModule::OnVote))
+			.OnClassic(FSimpleDelegate::CreateRaw(this, &FMapVotePlusModule::OnClassic))
+			.OnClose(FSimpleDelegate::CreateRaw(this, &FMapVotePlusModule::OnClose));
+		ViewportClient = Viewport;
+		OpenMapVote(LocalPlayer, GameState);  // the stock dialog underneath keeps UT's UI mode and cursor; no-op if open
+		AddViewportWidgetContent(Viewport, Window.ToSharedRef(), WindowZOrder);
+		Window->FocusSearch();
+		UE_LOG(LogMapVotePlus, Log, TEXT("window opened over the stock vote window"));
+	}
+
+	void CloseWindow()
+	{
+		if (Window.IsValid())
+		{
+			if (UObject* Viewport = ViewportClient.Get())
+			{
+				RemoveViewportWidgetContent(Viewport, Window.ToSharedRef());
+			}
+			Window.Reset();
+			UE_LOG(LogMapVotePlus, Log, TEXT("window removed"));
+		}
+	}
+
+	void OnVote(const FString& Package)
+	{
+		UObject* GameState = FindLiveInstance(FindNativeClass(TEXT("UTGameState")));
+		UObject* LocalPlayer = FindLiveInstance(FindNativeClass(TEXT("UTLocalPlayer")));
+		UObject* PlayerState = ReadObject(ReadObject(LocalPlayer, TEXT("PlayerController")), TEXT("PlayerState"));
+		for (UObject* Info : ReadObjectArray(GameState, TEXT("MapVoteList")))
+		{
+			if (Info && PlayerState && ReadString(Info, TEXT("MapPackageName")) == Package)
+			{
+				RegisterVote(PlayerState, Info);
+				MyVote = Package;
+				UE_LOG(LogMapVotePlus, Log, TEXT("voted for %s"), *Package);
+				return;
+			}
+		}
+		UE_LOG(LogMapVotePlus, Warning, TEXT("vote for %s not cast: map no longer in the list"), *Package);
+	}
+
+	void OnClassic() { Pending = EPending::Classic; }
+	void OnClose() { Pending = EPending::Close; }
+
 	FDelegateHandle TickHandle;
+	TSharedPtr<SMapVoteWindow> Window;
+	TWeakObjectPtr<UObject> ViewportClient;
 	FName LastMatchState;
-	EStep Step = EStep::Idle;
-	double StepTime = 0.0;
+	FString MyVote;
+	EPending Pending = EPending::None;
 	bool bExportsOk = false;
-	bool bReportedOffset = false;
-	bool bLoggedCount = false;
+	bool bStructsChecked = false;
+	bool bStructsOk = false;
+	bool bDismissed = false;
 };
 
 IMPLEMENT_MODULE(FMapVotePlusModule, MapVotePlus)
