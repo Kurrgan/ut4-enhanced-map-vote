@@ -1,18 +1,72 @@
 # EnhancedMapVote
 
-Client-side C++ plugin for Unreal Tournament 4 (client build 3525360) that replaces the end-of-match map vote
-window: full screen, fuzzy search, nominated maps with live counts on top, compact columns or thumbnails, starred maps
-first, and a Classic button for the stock window. Votes go through the stock vote, so players without the plugin are unaffected and every vote
-counts the same. Nothing is installed on the server.
+EnhancedMapVote is a plugin for Unreal Tournament 4 that replaces the map vote window at the end of a match. It runs
+only on your computer, and the server does not need it. It sends your vote the same way as the original window, so
+each vote has the same weight. Players without the plugin continue to see the original window.
 
-**Status (2026-12-03):** passes in the isolated test client; the user saw it working on a hub (255 maps, 4K) and is
-testing it privately. Not released. The test zip is built with `release/make_zip.py`. Plan and status: [`plan.md`](plan.md).
+## Features
 
-- Source: `EnhancedMapVote/` (the plugin folder as it is installed).
-- Build: the library repo's `tools/ut4sdk/build_plugin.py` (needs the public UT mirror and Visual Studio 2017 with
-  the v140 toolset; see the library's `docs/plugin-workflow.md`). Output goes to the git-ignored `build/`.
-- Install (once released): unzip so that `<UT>/UnrealTournament/Plugins/EnhancedMapVote/EnhancedMapVote.uplugin` exists;
-  remove by deleting that folder.
+- A full-screen window that changes its size with your screen resolution
+- A search box that accepts part of a map name, or some of its letters in order
+- A list of the maps that have votes, with the vote counts
+- A compact list in columns, or a view with map pictures
+- A `*` button on each map that puts the map at the start of the list
+- A `Classic vote` button that shows the original window
+- A `Close` button that closes the vote window
+
+The plugin saves your view and your starred maps in the `[EnhancedMapVote]` section of this file:
+`Documents\UnrealTournament\Saved\Config\Mod.ini`.
+
+## Limits
+
+- The window has no chat. To use the chat during a vote, click `Classic vote`.
+- After you click `Classic vote` or `Close`, the plugin window stays hidden until the next map vote.
+- The plugin works only with Windows 64-bit and game build 3525360.
+
+## Install
+
+The plugin includes a DLL (a program file) that runs inside the game. Install it only if you trust its source. Some
+SHA256 values (file fingerprints) are in the release notes. You can compare them with your files.
+
+1. Close the game.
+2. If the folder `UnrealTournament\Plugins\MapVotePlus` exists, delete it. It holds an earlier test version, and two
+   versions show two windows.
+3. Download `EnhancedMapVote-0.1.zip` from the [releases page](../../releases).
+4. Extract the zip into the `UnrealTournament\Plugins` folder of the game. The default location is
+   `C:\Program Files\UnrealTournament\UnrealTournament\Plugins`.
+5. Make sure that the file `Plugins\EnhancedMapVote\EnhancedMapVote.uplugin` exists.
+6. Start the game. The window appears at the next map vote.
+
+To remove the plugin, close the game and delete the `Plugins\EnhancedMapVote` folder.
+
+## Status
+
+Version 0.1 is a test release. On 2026-12-03, it passed tests in a separate copy of the game. It also worked on a
+public game server with 255 maps at 4K resolution. Tests continue. [`plan.md`](plan.md) holds the work notes.
+
+## Build
+
+The source code is in the `EnhancedMapVote` folder. This repository does not contain the build script. The script is
+`tools/ut4sdk/build_plugin.py` in a separate, private repository.
+
+The build needs these items:
+
+- A local copy of the public Unreal Tournament source mirror (an unofficial copy of the source code)
+- Visual Studio 2017 with the v140 toolset
+- An installed copy of the game
+
+1. Run the build script from the root folder of this repository. Replace `<library>` and `<mirror>` with your folder
+   paths.
+
+   ```
+   python -B <library>/tools/ut4sdk/build_plugin.py --mirror <mirror> --game "C:\Program Files\UnrealTournament"
+       --plugin EnhancedMapVote --out build/stage --deps Core,CoreUObject,SlateCore,Slate,InputCore,Json
+   ```
+
+   Type the command on one line.
+2. Run `python -B release/make_zip.py`. It writes the zip file to the `build/release` folder.
+
 ## License
 
-MIT, see [`LICENSE`](LICENSE). It covers the files in this repository, not Unreal Tournament or Unreal Engine.
+This repository uses the MIT license. Read [`LICENSE`](LICENSE). The license covers the files in this repository. It
+does not cover Unreal Tournament or Unreal Engine.
