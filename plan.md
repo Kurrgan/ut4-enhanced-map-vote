@@ -111,8 +111,8 @@ cleanup is done.
 
 - [done] `python -B release/make_zip.py` writes `build/release/MapVotePlus-0.1.zip` (uplugin, the tested DLL,
   `README.txt` from `release/` with the DLL's SHA256). Not yet installed from the zip anywhere.
-- [done] (in the EnhancedMapVote build) The DLL embedded this machine's source, PDB and mirror folder paths (no user name); strip them in the next
-  build (relative source paths, `/PDBALTPATH`) before a wider release.
+- [done] The DLL no longer records the project or debug-file paths (EnhancedMapVote build).
+- [todo] Mirror header folder paths (no user name) are still in the DLL.
 
 ## Full screen, scaling, saved options [tested in the test client 2026-12-03; hub trial next]
 
