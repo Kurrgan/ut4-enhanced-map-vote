@@ -152,8 +152,8 @@ were not reported.
 
 ## Ideas, not in v1 (suggestions only)
 
-Remembering the view choice per player, number-key voting, a chat box, a player-count hint per map, the stock
-window's chat panel and player list.
+Number-key voting, a chat box, a player-count hint per map, the stock window's chat panel and player list.
+(Remembering the view choice is done: saved options, see above.)
 
 ## Records
 
