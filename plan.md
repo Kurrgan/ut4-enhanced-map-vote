@@ -111,6 +111,17 @@ python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C
 - [todo] The DLL embeds this machine's source, PDB and mirror folder paths (no user name); strip them in the next
   build (relative source paths, `/PDBALTPATH`) before a wider release.
 
+## Next phase: screen scaling [next]
+
+- Hub trial (user, 2026-12-03): the plugin works on hubs in the real game (a screenshot shows 255 maps listed).
+  The other Stage 3 hub checks (spectator, console, typing lag, name tiles, players without the plugin) were not
+  reported.
+- Problem: on a 4K fullscreen game the window is small, with small text. It is a fixed 1200 x 860 pixel box with
+  fixed font sizes, added straight to the viewport, so nothing scales it with the resolution; the stock dialog
+  behind it does scale.
+- Proposed: scale the whole window by viewport height / 1080 (engine SDPIScaler), following resolution changes.
+  Check the class against the client before use, and test at 1080p, 1440p and 4K.
+
 ## Ideas, not in v1 (suggestions only)
 
 Remembering the view choice per player, number-key voting, a chat box, a player-count hint per map, the stock
