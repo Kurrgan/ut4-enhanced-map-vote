@@ -69,23 +69,21 @@ python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C
 - [done] In the test client the plugin closed the stock window, reopened it, and voted through `RegisterVote`; the
   server counted it and travelled to the voted map.
 
-### Stage 2: the window [mostly done 2026-12-03]
+### Stage 2: the window [done 2026-12-03]
 
 - [done] Window over the stock dialog: header and countdown, search, "n of N maps", nominated strip, compact list,
-  thumbnail toggle (code written), Classic, Close. Votes from our window counted on the server next to a fixture's
-  vote; the nominated strip showed both; my vote highlighted green (user screenshots,
-  `<library>/build/mapvote/screenshots/`).
+  thumbnail toggle, Classic, Close. Votes from our window counted on the server next to a fixture's vote; the
+  nominated strip showed both; my vote highlighted green (user screenshots, `<library>/build/mapvote/screenshots/`).
 - [done] Fuzzy search tried by the user ("seems to work nice"); a self-test of the tiers passes in the client log.
 - [done] Window removed cleanly when the server travels.
-- [todo] **Make the panel fully opaque:** the stock window shows faintly through it (alpha 0.97).
-- [todo] **Thumbnail view:** not yet looked at by the user. Check that screenshots appear for installed maps, the
-  name tiles for missing ones, and toggling both ways.
-- [todo] **Close button:** not yet tried. It should remove ours and the stock window; the in-game menu's MAP VOTE
-  should then still open the stock one.
-- [todo] The "FINAL ROUND" label and the cull (fewer maps in the last 10 s) were not watched.
-- [todo] **Testing time:** the stock vote is 30 s. For testing, set `MapVoteTime` higher in the test server
-  profile's `Game.ini` (`[/Script/UnrealTournament.UTGameMode]`; config only, not a URL option). Ask before editing
-  the test profile.
+- [done] Panel fully opaque (alpha 1.0; user confirmed).
+- [done] Thumbnail view (user): screenshots appear, search works in it, toggling both ways works. The name tile for
+  a map without a screenshot was **not seen** (the test client has every stock map); check it in the hub trial.
+- [done] Close (user): both windows go away, ours stays away, MAP VOTE in the menu opens only the stock window, and
+  a vote cast there ended the vote.
+- [done] Final round (user): the label appears and the list drops (server: 18 maps to 3).
+- Testing used a 120 s vote: `MapVoteTime=120` in the test server profile's `Game.ini`, written before the start
+  (the profile is removed after each run). DLL tested: SHA256 `52EB2796...73F57`.
 
 ### Stage 3: wider tests [todo]
 
@@ -106,6 +104,9 @@ window's chat panel and player list.
 
 ## Records
 
+- 2026-12-03, stage 2 finish: client `20261203-202843`, server `mapvote-stage2b`, receipts
+  `seq-mapvote-stage2b-round1-20261203-203203`, `-round2-20261203-203609`, `-round3-20261203-204155`; sequences
+  `<library>/build/mapvote/round1.json` to `round3.json`. Tripwire clean, install hashes identical.
 - Test receipts (library `build/env/frida/receipts/`): `seq-mapvote-timeline-20261203-192137`,
   `seq-mapvote-stage1-20261203-193248`, `seq-mapvote-stage2-20261203-195103` and `-195635`.
 - Client runs (library `build/clienttest/`): `20261203-191354` (gate), `-193052` (stage 1), `-194758` (stage 2).

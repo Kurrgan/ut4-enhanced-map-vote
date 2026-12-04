@@ -42,7 +42,7 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 	OnClose = InArgs._OnClose;
 
 	ShadeBrush = ColorBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.75f));
-	PanelBrush = ColorBrush(FLinearColor(0.05f, 0.05f, 0.07f, 0.97f));
+	PanelBrush = ColorBrush(FLinearColor(0.05f, 0.05f, 0.07f, 1.0f));
 	RowBrush = ColorBrush(FLinearColor(1.0f, 1.0f, 1.0f, 1.0f));
 	PlaceholderBrush = ColorBrush(FLinearColor(0.09f, 0.09f, 0.12f, 1.0f));
 	FontTitle = Lato(true, 28);
