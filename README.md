@@ -5,8 +5,8 @@ window: fuzzy search, nominated maps with live counts on top, a compact list or 
 the stock window. Votes go through the stock vote, so players without the plugin are unaffected and every vote
 counts the same. Nothing is installed on the server.
 
-**Status (2026-12-03):** the window works in the isolated test client against the isolated test server. Polish and
-wider tests remain; not released. Plan and status: [`plan.md`](plan.md).
+**Status (2026-12-03):** the window works in the isolated test client against the isolated test server. A test zip for a
+hub trial is built with `release/make_zip.py`; wider tests remain. Plan and status: [`plan.md`](plan.md).
 
 - Source: `MapVotePlus/` (the plugin folder as it is installed).
 - Build: the library repo's `tools/ut4sdk/build_plugin.py` (needs the public UT mirror and Visual Studio 2017 with

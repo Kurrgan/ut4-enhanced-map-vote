@@ -104,10 +104,12 @@ python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C
   `seq-mapvote-stage3-stock-20261203-205224`, `-latejoin-20261203-205634` (invalid: `end` sent to an empty server
   that was not in a running match) and `-latejoin2-20261203-205832`. Tripwire clean, install hashes identical.
 
-### Stage 4: release [todo]
+### Stage 4: release [test zip built 2026-12-03, for the hub trial]
 
-- [todo] Zip: `MapVotePlus/MapVotePlus.uplugin` + `Binaries/Win64/UE4-MapVotePlus-Win64-Shipping.dll`, installed by
-  unzipping into `<UT>/UnrealTournament/Plugins/`, removed by deleting the folder. Player README with SHA256.
+- [done] `python -B release/make_zip.py` writes `build/release/MapVotePlus-0.1.zip` (uplugin, the tested DLL,
+  `README.txt` from `release/` with the DLL's SHA256). Not yet installed from the zip anywhere.
+- [todo] The DLL embeds this machine's source, PDB and mirror folder paths (no user name); strip them in the next
+  build (relative source paths, `/PDBALTPATH`) before a wider release.
 
 ## Ideas, not in v1 (suggestions only)
 
