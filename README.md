@@ -13,3 +13,6 @@ testing it privately. Not released. The test zip is built with `release/make_zip
   the v140 toolset; see the library's `docs/plugin-workflow.md`). Output goes to the git-ignored `build/`.
 - Install (once released): unzip so that `<UT>/UnrealTournament/Plugins/EnhancedMapVote/EnhancedMapVote.uplugin` exists;
   remove by deleting that folder.
+## License
+
+MIT, see [`LICENSE`](LICENSE). It covers the files in this repository, not Unreal Tournament or Unreal Engine.
