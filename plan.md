@@ -91,9 +91,13 @@ python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C
   travelled to the picked map; no plugin lines in the client log).
 - [done] Late join during a vote (user disconnected while the vote ran and rejoined): our window opened again; in
   the log a vote cast after rejoining travelled to the voted map.
-- [todo] Spectators (no window, as in stock).
-- [todo] A second vote watched on purpose in one client session (search box empty, no stale highlight, counts 0).
-  Windows did open for several votes per session, but this was not checked.
+- [done] A second vote in one client session comes up clean (user checked all five: empty search box, compact list,
+  no stale highlight, counts 0, fresh countdown). Client `20261203-210645`, server `mapvote-stage3b`.
+- [todo] Spectators (no window, as in stock): **moved into the hub trial** (user). The test attempt was inconclusive:
+  with only a spectator and a fixture, the client went from `WaitingPostMatch` straight to `WaitingTravel`, so no
+  vote ran at all (probably no counted player; inferred).
+- [todo] Opening the console while our window is up (not reported; two unexplained "closed by the player" log lines
+  in client `20261203-205450`, which only the Close button should produce). Watch for it in the hub trial.
 - [todo] Hub trial by the user: many maps (open time, typing lag), missing maps (name tiles), players with and
   without the plugin, counts and winner compared, together with UTVotingMod if the hub runs it.
 - Records: client `20261203-204937` (no plugin) and `-205450`, server `mapvote-stage3`, receipts
