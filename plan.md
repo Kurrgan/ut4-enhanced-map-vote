@@ -126,6 +126,10 @@ were not reported.
   right, one persistent scroll box (the old code made a new one on each vote change), star buttons, saved
   `Thumbnails` and `Favorites` in `Mod.ini` `[EnhancedMapVote]` (`FPaths::GeneratedConfigDir()`, as NetcodePlus).
 - The build now records no project or PDB paths in the DLL (mirror header paths remain).
+- [done] Test client (user): full screen at 1080p, 1440p and 4K looks good; stars turn gold and move first without
+  voting; search; the list holds its position when starring; Classic.
+- **Bug found and fixed:** stars after the first were lost on restart. We joined them with `|`, which the engine's
+  ini reader treats as a line break (`FParse::LineExtended`). Separator is now `;`. Retest across a restart.
 - [todo] Test at 1080p, 1440p, 4K and a live switch; scroll position on vote changes; stars and view remembered
   across votes and a restart; vote, Classic, Close; then a hub trial.
 - Later: chat feed and chat entry in our window (covering the stock window hides its chat until then).

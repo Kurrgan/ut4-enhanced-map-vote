@@ -1,5 +1,5 @@
 // The player's saved options. Same place and method NetcodePlus uses for its F5 options: GConfig into the
-// player's generated Mod.ini (Documents/UnrealTournament/Saved/Config/WindowsNoEditor/Mod.ini), our own section.
+// player's generated Mod.ini (Documents/UnrealTournament/Saved/Config/Mod.ini), our own section.
 #pragma once
 
 #include "CoreMinimal.h"

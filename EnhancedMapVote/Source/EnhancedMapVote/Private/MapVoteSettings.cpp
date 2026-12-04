@@ -2,11 +2,15 @@
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Paths.h"
 
+DECLARE_LOG_CATEGORY_EXTERN(LogEnhancedMapVote, Log, All);
+
 namespace
 {
 	const TCHAR* const Section = TEXT("EnhancedMapVote");
 	const TCHAR* const ThumbnailsKey = TEXT("Thumbnails");
 	const TCHAR* const FavoritesKey = TEXT("Favorites");
+	// Not '|' and not "//": the engine's ini reader ends the line at the first and drops the rest after the second.
+	const TCHAR* const FavoritesSeparator = TEXT(";");
 
 	FString ModIniPath()
 	{
@@ -27,9 +31,10 @@ FMapVoteSettings FMapVoteSettings::Load()
 		}
 		if (GConfig->GetString(Section, FavoritesKey, Value, Path))
 		{
-			Value.ParseIntoArray(Out.Favorites, TEXT("|"), true);
+			Value.ParseIntoArray(Out.Favorites, FavoritesSeparator, true);
 		}
 	}
+	UE_LOG(LogEnhancedMapVote, Log, TEXT("settings read: thumbnails %d, %d starred"), Out.bThumbnails ? 1 : 0, Out.Favorites.Num());
 	return Out;
 }
 
@@ -41,6 +46,7 @@ void FMapVoteSettings::Save() const
 	}
 	const FString Path = ModIniPath();
 	GConfig->SetString(Section, ThumbnailsKey, bThumbnails ? TEXT("True") : TEXT("False"), Path);
-	GConfig->SetString(Section, FavoritesKey, *FString::Join(Favorites, TEXT("|")), Path);
+	GConfig->SetString(Section, FavoritesKey, *FString::Join(Favorites, FavoritesSeparator), Path);
 	GConfig->Flush(false, Path);
+	UE_LOG(LogEnhancedMapVote, Log, TEXT("settings saved: thumbnails %d, %d starred"), bThumbnails ? 1 : 0, Favorites.Num());
 }

@@ -43,7 +43,7 @@ Install
 
 Saved options
 -------------
-They are in your own Documents\UnrealTournament\Saved\Config\WindowsNoEditor\Mod.ini,
+They are in your own Documents\UnrealTournament\Saved\Config\Mod.ini,
 in the [EnhancedMapVote] section.
 
 
