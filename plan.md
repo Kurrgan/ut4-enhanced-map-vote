@@ -111,7 +111,7 @@ python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C
 - [todo] The DLL embeds this machine's source, PDB and mirror folder paths (no user name); strip them in the next
   build (relative source paths, `/PDBALTPATH`) before a wider release.
 
-## Next phase: full screen, scaling, saved options [built 2026-12-03, not yet tested in game]
+## Full screen, scaling, saved options [tested in the test client 2026-12-03; hub trial next]
 
 Approved plan (user). Hub trial of the earlier build: it works on hubs (255 maps listed); on 4K the 1200 x 860
 pixel box was small. The other hub checks (spectator, console, typing lag, name tiles, players without the plugin)
@@ -130,8 +130,11 @@ were not reported.
   voting; search; the list holds its position when starring; Classic.
 - **Bug found and fixed:** stars after the first were lost on restart. We joined them with `|`, which the engine's
   ini reader treats as a line break (`FParse::LineExtended`). Separator is now `;`. Retest across a restart.
-- [todo] Test at 1080p, 1440p, 4K and a live switch; scroll position on vote changes; stars and view remembered
-  across votes and a restart; vote, Classic, Close; then a hub trial.
+- [done] Retest of the fix: 4 stars saved, game restarted, 4 read back (client `20261203-223236`). Close followed by
+  MAP VOTE also passed. Server `emv-1`; receipts `seq-emv-vote1-` to `seq-emv-vote6-`; tripwire clean, install
+  hashes identical. Tested build: DLL SHA256 `3DDA8881...00297D0`.
+- [todo] Hub trial of this build (user): 255 maps (open time, typing and scrolling lag in thumbnails, columns),
+  name tiles, spectator, console while the window is up, players without the plugin.
 - Later: chat feed and chat entry in our window (covering the stock window hides its chat until then).
 
 ## Ideas, not in v1 (suggestions only)
