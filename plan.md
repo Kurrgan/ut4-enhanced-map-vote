@@ -104,11 +104,14 @@ python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C
   `seq-mapvote-stage3-stock-20261203-205224`, `-latejoin-20261203-205634` (invalid: `end` sent to an empty server
   that was not in a running match) and `-latejoin2-20261203-205832`. Tripwire clean, install hashes identical.
 
-### Stage 4: release [test zip built 2026-12-03, for the hub trial]
+### Stage 4: release [private testing since 2026-12-03; not released]
+
+Current zip: `build/release/EnhancedMapVote-0.1.zip`. The older MapVotePlus notes below are history; the DLL path
+cleanup is done.
 
 - [done] `python -B release/make_zip.py` writes `build/release/MapVotePlus-0.1.zip` (uplugin, the tested DLL,
   `README.txt` from `release/` with the DLL's SHA256). Not yet installed from the zip anywhere.
-- [todo] The DLL embeds this machine's source, PDB and mirror folder paths (no user name); strip them in the next
+- [done] (in the EnhancedMapVote build) The DLL embedded this machine's source, PDB and mirror folder paths (no user name); strip them in the next
   build (relative source paths, `/PDBALTPATH`) before a wider release.
 
 ## Full screen, scaling, saved options [tested in the test client 2026-12-03; hub trial next]
@@ -133,8 +136,18 @@ were not reported.
 - [done] Retest of the fix: 4 stars saved, game restarted, 4 read back (client `20261203-223236`). Close followed by
   MAP VOTE also passed. Server `emv-1`; receipts `seq-emv-vote1-` to `seq-emv-vote6-`; tripwire clean, install
   hashes identical. Tested build: DLL SHA256 `3DDA8881...00297D0`.
-- [todo] Hub trial of this build (user): 255 maps (open time, typing and scrolling lag in thumbnails, columns),
-  name tiles, spectator, console while the window is up, players without the plugin.
+- [done] First hub look at this build (user, real game at 4K, 2026-12-03): "looks great", loads fast. Their
+  screenshots show 255 maps, five compact columns, nine thumbnails per row, starred maps first, and name tiles for
+  maps without a screenshot.
+- [next] The user tests it privately over the next few days. Still unreported: typing and scrolling lag,
+  spectator, console while the window is up, list position on a busy vote, players without the plugin.
+
+### Polish seen in the hub screenshots (suggestions, not yet asked for)
+
+- Compact rows: a long title runs into the short package name ("Deep Blue Astra...DM-DeepBlueAstral_20241229").
+  The title needs to clip before it, or the package name needs to go when space is short.
+- Thumbnail captions clip long titles against the vote count.
+- The thumbnail grid leaves an unused strip on the right; it could be centred or the tiles stretched.
 - Later: chat feed and chat entry in our window (covering the stock window hides its chat until then).
 
 ## Ideas, not in v1 (suggestions only)

@@ -5,8 +5,8 @@ window: full screen, fuzzy search, nominated maps with live counts on top, compa
 first, and a Classic button for the stock window. Votes go through the stock vote, so players without the plugin are unaffected and every vote
 counts the same. Nothing is installed on the server.
 
-**Status (2026-12-03):** the window works in the isolated test client against the isolated test server. A test zip for a
-hub trial is built with `release/make_zip.py`; wider tests remain. Plan and status: [`plan.md`](plan.md).
+**Status (2026-12-03):** passes in the isolated test client; the user saw it working on a hub (255 maps, 4K) and is
+testing it privately. Not released. The test zip is built with `release/make_zip.py`. Plan and status: [`plan.md`](plan.md).
 
 - Source: `EnhancedMapVote/` (the plugin folder as it is installed).
 - Build: the library repo's `tools/ut4sdk/build_plugin.py` (needs the public UT mirror and Visual Studio 2017 with

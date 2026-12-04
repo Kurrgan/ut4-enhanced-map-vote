@@ -56,9 +56,8 @@ Before you install
 ------------------
 * This is a program file (DLL) that runs inside the game. Install it only if you trust
   where you got it. Compare the checksum below.
-* It is a test release. So far it was tried only in a separate test copy of the game,
-  against a local test server with the stock deathmatch maps. Not yet tried: a real hub,
-  spectating and many screen shapes.
+* It is a test release. It was tried in a test copy of the game and briefly on a
+  hub. Not yet tried much: spectating, many screen shapes, and long play sessions.
 
 
 Checksum
