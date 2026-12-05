@@ -44,6 +44,9 @@ namespace
 	const float ColumnGap = 8.0f;
 	const float ChatWidth = 440.0f;  // the chat column, including the gap to the maps
 	const float ChatGap = 16.0f;
+	const float PlayerListWidth = 200.0f;  // right of the chat, shown and hidden with it
+	const float PlayerListGap = 12.0f;
+	const float SideWidth = ChatWidth + PlayerListGap + PlayerListWidth;
 	const int32 MaxChatInput = 384;  // UT's MAX_CHAT_TEXT_SIZE
 	const float MaxNameWidth = 170.0f;  // a longer name wraps, so the message keeps room
 }
@@ -197,75 +200,152 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 
 TSharedRef<SWidget> SMapVoteWindow::MakeChatColumn()
 {
-	SAssignNew(ChatBar, SScrollBar);
 	return SAssignNew(ChatColumn, SBox)
-		.WidthOverride(ChatWidth)
+		.WidthOverride(SideWidth)
 		.Padding(FMargin(ChatGap, 0.0f, 0.0f, 0.0f))
 		.Visibility(Settings.bShowChat ? EVisibility::Visible : EVisibility::Collapsed)
 		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.0f)
+			[
+				MakeChatPanel()
+			]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(PlayerListGap, 0.0f, 0.0f, 0.0f)
+			[
+				SNew(SBox).WidthOverride(PlayerListWidth)
+				[
+					MakePlayerPanel()
+				]
+			]
+		];
+}
+
+TSharedRef<SWidget> SMapVoteWindow::MakePlayerPanel()
+{
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+		[
+			SAssignNew(PlayerCountLabel, STextBlock).Text(FText::FromString(TEXT("PLAYERS"))).Font(FontLabel)
+			.ColorAndOpacity(FSlateColor(Dim))
+		]
+		+ SVerticalBox::Slot().FillHeight(1.0f)
+		[
+			SNew(SBorder).BorderImage(&ChatBrush).BorderBackgroundColor(FSlateColor(FLinearColor(0.09f, 0.09f, 0.12f, 1.0f)))
+			.Padding(8.0f)
+			[
+				SAssignNew(PlayerScroll, SScrollBox)
+			]
+		];
+}
+
+bool SMapVoteWindow::SetPlayers(const TArray<FPlayerRow>& Players)
+{
+	// the count leads, so an empty list still differs from "nothing drawn yet"
+	FString Signature = FString::FromInt(Players.Num());
+	for (const FPlayerRow& P : Players)
+	{
+		Signature += FString::Printf(TEXT("\n%d%d%d%d%d %s"), (int32)P.TeamNum, P.bAdmin ? 1 : 0, P.bSpectator ? 1 : 0,
+			P.bBot ? 1 : 0, P.bMine ? 1 : 0, *P.Name);
+	}
+	if (Signature == LastPlayerSignature)
+	{
+		return false;
+	}
+	LastPlayerSignature = Signature;
+
+	PlayerCountLabel->SetText(FText::FromString(FString::Printf(TEXT("PLAYERS (%d)"), Players.Num())));
+	PlayerScroll->ClearChildren();
+	if (Players.Num() == 0)
+	{
+		PlayerScroll->AddSlot()
+		[
+			SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Dim)).Text(FText::FromString(TEXT("No players")))
+		];
+	}
+	for (const FPlayerRow& P : Players)
+	{
+		PlayerScroll->AddSlot()
+		[
+			SNew(SBorder)
+			.BorderImage(&ChatBrush)
+			.BorderBackgroundColor(FSlateColor(FLinearColor(1.0f, 1.0f, 1.0f, P.bMine ? 0.07f : 0.0f)))
+			.Padding(FMargin(4.0f, 3.0f))
+			[
+				SNew(STextBlock).Font(FontChatName).ColorAndOpacity(FSlateColor(FChatFeed::NameColor(P.TeamNum)))
+				.AutoWrapText(true)
+				.WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)
+				.Text(FText::FromString(PlayerList::Label(P)))
+			]
+		];
+	}
+	return true;
+}
+
+TSharedRef<SWidget> SMapVoteWindow::MakeChatPanel()
+{
+	SAssignNew(ChatBar, SScrollBar);
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+		[
+			SNew(STextBlock).Text(FText::FromString(TEXT("CHAT"))).Font(FontLabel).ColorAndOpacity(FSlateColor(Dim))
+		]
+		+ SVerticalBox::Slot().FillHeight(1.0f)
+		[
+			SNew(SBorder).BorderImage(&ChatBrush).BorderBackgroundColor(FSlateColor(FLinearColor(0.09f, 0.09f, 0.12f, 1.0f)))
+			.Padding(8.0f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.0f)
+				[
+					SAssignNew(ChatScroll, SScrollBox).ExternalScrollbar(ChatBar)
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					ChatBar.ToSharedRef()
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
+		[
+			SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Gold)).AutoWrapText(true)
+			.Text(FText::FromString(TEXT("Chat unavailable. Use Classic vote to chat.")))
+			.Visibility(this, &SMapVoteWindow::ChatUnavailableVisibility)
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
+		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+			.Visibility(this, &SMapVoteWindow::ChatInputVisibility)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
 			[
-				SNew(STextBlock).Text(FText::FromString(TEXT("CHAT"))).Font(FontLabel).ColorAndOpacity(FSlateColor(Dim))
-			]
-			+ SVerticalBox::Slot().FillHeight(1.0f)
-			[
-				SNew(SBorder).BorderImage(&ChatBrush).BorderBackgroundColor(FSlateColor(FLinearColor(0.09f, 0.09f, 0.12f, 1.0f)))
-				.Padding(8.0f)
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
 				[
-					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().FillWidth(1.0f)
+					SNew(SButton).ContentPadding(FMargin(12.0f, 3.0f))
+					.ButtonColorAndOpacity(this, &SMapVoteWindow::ChatModeColor, false)
+					.OnClicked(this, &SMapVoteWindow::OnChatMode, false)
 					[
-						SAssignNew(ChatScroll, SScrollBox).ExternalScrollbar(ChatBar)
+						SNew(STextBlock).Font(FontRowSmall).Text(FText::FromString(TEXT("All")))
 					]
-					+ SHorizontalBox::Slot().AutoWidth()
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SButton).ContentPadding(FMargin(12.0f, 3.0f))
+					.Visibility(this, &SMapVoteWindow::TeamButtonVisibility)
+					.ButtonColorAndOpacity(this, &SMapVoteWindow::ChatModeColor, true)
+					.OnClicked(this, &SMapVoteWindow::OnChatMode, true)
 					[
-						ChatBar.ToSharedRef()
+						SNew(STextBlock).Font(FontRowSmall).Text(FText::FromString(TEXT("Team")))
 					]
 				]
 			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
+			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Gold)).AutoWrapText(true)
-				.Text(FText::FromString(TEXT("Chat unavailable. Use Classic vote to chat.")))
-				.Visibility(this, &SMapVoteWindow::ChatUnavailableVisibility)
-			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
-			[
-				SNew(SVerticalBox)
-				.Visibility(this, &SMapVoteWindow::ChatInputVisibility)
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
-				[
-					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
-					[
-						SNew(SButton).ContentPadding(FMargin(12.0f, 3.0f))
-						.ButtonColorAndOpacity(this, &SMapVoteWindow::ChatModeColor, false)
-						.OnClicked(this, &SMapVoteWindow::OnChatMode, false)
-						[
-							SNew(STextBlock).Font(FontRowSmall).Text(FText::FromString(TEXT("All")))
-						]
-					]
-					+ SHorizontalBox::Slot().AutoWidth()
-					[
-						SNew(SButton).ContentPadding(FMargin(12.0f, 3.0f))
-						.Visibility(this, &SMapVoteWindow::TeamButtonVisibility)
-						.ButtonColorAndOpacity(this, &SMapVoteWindow::ChatModeColor, true)
-						.OnClicked(this, &SMapVoteWindow::OnChatMode, true)
-						[
-							SNew(STextBlock).Font(FontRowSmall).Text(FText::FromString(TEXT("Team")))
-						]
-					]
-				]
-				+ SVerticalBox::Slot().AutoHeight()
-				[
-					SAssignNew(ChatInput, SEditableTextBox)
-					.Font(FontRowSmall)
-					.HintText(FText::FromString(TEXT("Say something, then press Enter")))
-					.ClearKeyboardFocusOnCommit(false)
-					.OnTextChanged(this, &SMapVoteWindow::OnChatTextChanged)
-					.OnTextCommitted(this, &SMapVoteWindow::OnChatCommitted)
-				]
+				SAssignNew(ChatInput, SEditableTextBox)
+				.Font(FontRowSmall)
+				.HintText(FText::FromString(TEXT("Say something, then press Enter")))
+				.ClearKeyboardFocusOnCommit(false)
+				.OnTextChanged(this, &SMapVoteWindow::OnChatTextChanged)
+				.OnTextCommitted(this, &SMapVoteWindow::OnChatCommitted)
 			]
 		];
 }
@@ -424,7 +504,7 @@ float SMapVoteWindow::UiScale() const
 
 void SMapVoteWindow::ApplyLayout()
 {
-	const float Width = PixelSize.X / UiScale() - 2.0f * PanelPadX - ScrollBarWidth - (Settings.bShowChat ? ChatWidth : 0.0f);
+	const float Width = PixelSize.X / UiScale() - 2.0f * PanelPadX - ScrollBarWidth - (Settings.bShowChat ? SideWidth : 0.0f);
 	Columns = FMath::Max(1, FMath::FloorToInt((Width + ColumnGap) / (MinRowWidth + ColumnGap)));
 	RowWidth = FMath::FloorToFloat((Width - (Columns - 1) * ColumnGap) / Columns) - 1.0f;
 }

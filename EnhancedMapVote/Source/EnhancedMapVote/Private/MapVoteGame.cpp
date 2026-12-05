@@ -81,6 +81,17 @@ namespace MapVoteGame
 		return P && P->GetPropertyValue_InContainer(Obj);
 	}
 
+	uint8 ReadByte(UObject* Obj, const TCHAR* Prop)
+	{
+		UByteProperty* P = Obj ? FindField<UByteProperty>(Obj->GetClass(), Prop) : nullptr;
+		return P ? P->GetPropertyValue_InContainer(Obj) : 255;
+	}
+
+	bool HasProperty(UClass* Class, const TCHAR* Prop)
+	{
+		return Class && FindField<UProperty>(Class, Prop) != nullptr;
+	}
+
 	// x64 MSVC member functions take `this` in the first argument register, so a plain function pointer with the
 	// object first calls the exported entry directly. By-value TSharedRef parameters follow the same rules on both
 	// sides (caller makes the copy, callee destroys it).

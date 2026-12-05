@@ -215,24 +215,40 @@ saved Chat toggle, shown by default.
   7. hide and show chat (list gains a column), unread count, the choice survives a restart;
   8. Classic still shows the stock window with its chat; a second vote is clean; votes still count.
 
-## Player list [next; requested by the user 2026-12-05; not planned or built]
+## Player list [done in the test client 2026-12-05; hub trial next]
 
-The stock vote window shows a player list beside its chat; ours covers it. Ask the user before building: where it
-goes, what each row shows, and whether rows do anything when clicked.
+Approved plan (user, 2026-12-05). Read only: no game function is called and nothing is sent to the server.
 
-Research so far [static: mirror source; the mirror is older than the shipped game, so check on the client]:
-- **Stock:** `SUTPlayerListPanel` (`Private/Slate/Panels/SUTPlayerListPanel.cpp`), 208 units wide, right of the
-  900-unit chat area in `SUTMapVoteDialog`. It walks `GameState.PlayerArray`, groups by team, then sorts by name.
-  A click opens a menu (player card, kick vote, admin kick or ban, and an `@name ` whisper in the chat box, among
-  others; read `OnGenerateWidgetForPlayerList` and the menu code before offering any).
-- **Data we can read by reflection, as we already read map info:** `GameState.PlayerArray`; per player
-  `PlayerName`, `Ping` (a byte), `bIsABot`, `bOnlySpectator`, `bIsInactive`, `Team` then `TeamIndex`;
-  `UTGameState.bTeamGame` (already read). These are `UPROPERTY`s in the mirror.
-- **Reuse:** `FChatFeed::NameColor(TeamIndex)` for name colors; `MapVoteGame::Read*`; the module's 4 Hz tick feeds
-  the window; rebuild the list only when a signature string changes (as the map list does).
-- **Layout:** the right column is chat (440 units). With chat shown the map list already has only 2 compact columns
-  at 1080p, so a third column would cost maps; sharing the chat column (list above chat) is the other option.
-- Whisper: the server turns a `Say` line that starts with `@` into a direct message (`DirectSay`).
+- **Decisions (user):** the list is right of the chat and shows only while chat is shown (no toggle of its own).
+  Names are colored as in chat. `(admin)` after a logged-in admin's name, `(spec)` after a spectator's; the list
+  follows joins and leaves. Chat stays 440 units wide and the list (200) is added beside it, which costs one compact
+  map column when chat is shown at 1440p (3 to 2) and 4K (4 to 3); 1080p stays at 2 (computed from the layout code).
+  Bots are shown, with a source switch: `bShowBotsInPlayerList` in `PlayerList.h` (`false` hides them).
+- **Build:** `PlayerList.cpp` reads `GameState.PlayerArray` on the 4 Hz tick: `PlayerName`, `Team` then
+  `TeamIndex`, `bIsRconAdmin`, `bOnlySpectator`, `bIsInactive` (left out), `bIsABot`. Sorted by team, then name;
+  spectators last. Your own row is shaded. Rows do nothing when clicked. The window redraws the list only when it
+  changes; the log gets counts, never names. New imports: none. `SMapVoteWindow` vtable still 66 slots. DLL SHA256
+  `D4CC78DE...054B1F`, staged into the test client copy. **The release zip does not have the player list yet.**
+- **Deathmatch (server `emv-players1`, client `20261205-004156`):** log: self-test passed, 8 of 8 fields found on
+  the shipped client; 3 shown (1 admin, 2 bots), 4 after a bot joined during the vote, 1 after all bots left. The
+  admin was the user, after `rconauth`. The vote counted.
+- **Team Deathmatch (server `emv-players2`):** log: 5 shown (1 admin, 4 bots), bots two per team. The user toggled
+  chat and the view several times. User, after both rounds: "everything looks good". Installed game files unchanged;
+  tripwire clean.
+- **Not verified:** `(spec)` in game (bots cannot spectate; covered by the self-test and the field check), joins
+  and leaves of human players, a spectator or admin who is another player, a full server (list scrolling, long
+  names). `Classic vote` and `Close` were not clicked in this session (that code did not change).
+- [next] Hub trial by the user. New release zip when the user asks.
+
+### Worth exploring later (user, 2026-12-05; not asked for yet)
+
+- Game-mode rank on each row, as stock: the badge (silver bars) and the number. Stock uses
+  `AUTPlayerState::GetBadgeFromELO` with the game mode's default object; whether the client exports what we need is
+  not checked.
+- XP rank stars above the badge: stock uses `GetPrevXP`, `GetLevelForXP` and `GetStarsFromXP`; not checked either.
+  Both need UT's style brushes for the images. The avatar (yellow face) is not wanted.
+- Click actions on a row, as the stock menu: whisper (`@name ` in the chat box; the server turns such a line into a
+  direct message), kick vote, admin kick or ban. Read the stock menu code first.
 
 ## Ideas, not in v1 (suggestions only)
 
@@ -256,4 +272,6 @@ fine for now and may be tweaked later (user).
 - Chat test (2026-12-04 and -05): servers `emv-chat1` (DM), `-chat2` (DM), `-chat3` (TDM); clients
   `20261204-232925`, `20261205-000147` and the later session; receipts `seq-emv-chat-*`; sequences
   `<library>/build/mapvote/chat-*.json`; user screenshots in their own screenshot folder (not copied).
+- Player list test (2026-12-05): servers `emv-players1` (DM), `-players2` (TDM); client `20261205-004156`; receipts
+  `seq-emv-players-start-`, `-joinleave-`, `-tdm-20261205-*`; sequences `<library>/build/mapvote/players-*.json`.
 - Workflow and kit findings: the library's `docs/plugin-workflow.md`. Study: `docs/map-vote-study.md`.

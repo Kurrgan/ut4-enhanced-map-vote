@@ -22,6 +22,8 @@ namespace MapVoteGame
 	UObject* ReadObject(UObject* Obj, const TCHAR* Prop);
 	TArray<UObject*> ReadObjectArray(UObject* Obj, const TCHAR* Prop);
 	bool ReadBool(UObject* Obj, const TCHAR* Prop);
+	uint8 ReadByte(UObject* Obj, const TCHAR* Prop);  // 255 when missing
+	bool HasProperty(UClass* Class, const TCHAR* Prop);
 
 	// Chat. Resolved apart from the vote exports: if any is missing only the chat panel is off.
 	// ResolveChatExports() must succeed before the other three are called.

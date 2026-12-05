@@ -11,6 +11,7 @@
 #include "MapVoteGame.h"
 #include "SMapVoteWindow.h"
 #include "ChatFeed.h"
+#include "PlayerList.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogEnhancedMapVote, Log, All);
 DEFINE_LOG_CATEGORY(LogEnhancedMapVote);
@@ -77,11 +78,12 @@ class FEnhancedMapVoteModule : public IModuleInterface
 public:
 	virtual void StartupModule() override
 	{
-		UE_LOG(LogEnhancedMapVote, Log, TEXT("EnhancedMapVote loaded (full screen window, chat column)"));
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("EnhancedMapVote loaded (full screen window, chat column, player list)"));
 		bExportsOk = ResolveExports();
 		bChatExportsOk = ResolveChatExports();
 		SelfTestSearch();
 		FChatFeed::SelfTest();
+		PlayerList::SelfTest();
 		Chat.OnLine = FOnChatLine::CreateRaw(this, &FEnhancedMapVoteModule::OnChatLine);
 		TickHandle = FTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateRaw(this, &FEnhancedMapVoteModule::Tick), 0.25f);
 	}
@@ -102,6 +104,7 @@ private:
 		{
 			bStructsChecked = true;
 			bStructsOk = CheckStructSizes();
+			PlayerList::CheckFields();
 			UE_LOG(LogEnhancedMapVote, Log, TEXT("window %s"), bExportsOk && bStructsOk ? TEXT("enabled") :
 				TEXT("DISABLED for this session (the stock vote window stays)"));
 		}
@@ -185,6 +188,11 @@ private:
 			}
 			Window->Update(Entries, ReadInt(GameState, TEXT("VoteTimer")), MyVote);
 			Window->SetChatState(bChatExportsOk && Chat.IsSubscribed() && Chat.IsHealthy(), ReadBool(GameState, TEXT("bTeamGame")));
+			const TArray<FPlayerRow> Players = PlayerList::Read(GameState, PlayerState);
+			if (Window->SetPlayers(Players))
+			{
+				LogPlayerCounts(Players);
+			}
 		}
 		return true;
 	}
@@ -192,6 +200,20 @@ private:
 	bool IsSpectator(UObject* PlayerState)
 	{
 		return ReadBool(PlayerState, TEXT("bOnlySpectator"));
+	}
+
+	// counts only: names stay out of the log
+	void LogPlayerCounts(const TArray<FPlayerRow>& Players)
+	{
+		int32 Admins = 0, Spectators = 0, Bots = 0;
+		for (const FPlayerRow& Row : Players)
+		{
+			Admins += Row.bAdmin ? 1 : 0;
+			Spectators += Row.bSpectator ? 1 : 0;
+			Bots += Row.bBot ? 1 : 0;
+		}
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("player list: %d shown (%d admin, %d spectator, %d bot)"), Players.Num(), Admins,
+			Spectators, Bots);
 	}
 
 	void OnChatLine(const FChatLine& Line)

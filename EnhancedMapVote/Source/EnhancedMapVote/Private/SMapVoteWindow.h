@@ -12,6 +12,7 @@
 #include "UObject/WeakObjectPtr.h"
 #include "MapVoteSettings.h"
 #include "ChatTypes.h"
+#include "PlayerList.h"
 #include "Framework/SlateDelegates.h"
 #include "Styling/SlateTypes.h"
 
@@ -61,6 +62,9 @@ public:
 	// bAvailable false: the panel says so and takes no input. bTeamGame shows the Team button.
 	void SetChatState(bool bAvailable, bool bTeamGame);
 
+	// The player list beside the chat. Returns true when it changed and was redrawn.
+	bool SetPlayers(const TArray<FPlayerRow>& Players);
+
 	// Fuzzy match tier of an entry for a normalized query: 0 empty query, 1 prefix, 2 substring, 3 letters in
 	// order, -1 no match. Public for the self-test in the module.
 	static int32 MatchTier(const FString& NormQuery, const FString& Title, const FString& ShortName);
@@ -87,6 +91,8 @@ private:
 	FReply OnClassicClicked();
 	FReply OnCloseClicked();
 	TSharedRef<SWidget> MakeChatColumn();
+	TSharedRef<SWidget> MakeChatPanel();
+	TSharedRef<SWidget> MakePlayerPanel();
 	void AppendChatWidget(const FChatLine& Line);
 	void UpdateChatToggle();
 	FReply OnToggleChat();
@@ -117,6 +123,10 @@ private:
 	bool bChatAvailable = true;
 	bool bTeamGame = false;
 	bool bTeamChat = false;
+
+	TSharedPtr<SScrollBox> PlayerScroll;  // kept for the window's life, so redrawing keeps the position
+	TSharedPtr<STextBlock> PlayerCountLabel;
+	FString LastPlayerSignature;
 
 	TArray<FMapVoteEntry> Entries;
 	FString Query;

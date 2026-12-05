@@ -14,7 +14,9 @@ each vote has the same weight. Players without the plugin continue to see the or
 - A chat column with the recent chat and a box to type in. In team games, a `Team` button sends a line to your team
   only.
 - Player names in the color of their team, or green in games without teams
-- A `Hide chat` button that gives the space to the maps. While chat is hidden, the button counts the new lines.
+- A player list next to the chat. It adds `(admin)` to a server administrator and `(spec)` to a spectator.
+- A `Hide chat` button that hides the chat and the player list and gives the space to the maps. While chat is
+  hidden, the button counts the new lines.
 - A `Classic vote` button that shows the original window
 - A `Close` button that closes the vote window
 
@@ -49,7 +51,8 @@ To remove the plugin, close the game and delete the `Plugins\EnhancedMapVote` fo
 
 Version 0.1 is a test release. On 2026-12-03, it passed tests in a separate copy of the game. It also worked on a
 public game server with 255 maps at 4K resolution. The chat column passed tests in the separate copy on 2026-12-05.
-It is not yet tested on a public server. Tests continue. [`plan.md`](plan.md) holds the work notes.
+It is not yet tested on a public server. The player list also passed tests in the separate copy on 2026-12-05.
+It is not in the release zip yet. Tests continue. [`plan.md`](plan.md) holds the work notes.
 
 ## Build
 

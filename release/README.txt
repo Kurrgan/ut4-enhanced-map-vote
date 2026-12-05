@@ -13,6 +13,8 @@ A replacement for the end-of-match map vote window in Unreal Tournament 4.
   * Chat on the right: the recent chat, and a box to type in (press Enter). In team
     games a "Team" button sends to your team only. Names are in team colors, or green
     without teams. "Hide chat" gives the space to the maps and counts new lines.
+  * A player list next to the chat, with (admin) and (spec) marks. It hides with the
+    chat.
   * "Classic vote" shows the normal window. "Close" closes the vote window; open it
     again from the game menu with MAP VOTE (you then get the normal window).
 
