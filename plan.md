@@ -142,6 +142,11 @@ were not reported.
 - [next] The user tests it privately over the next few days. Still unreported: typing and scrolling lag,
   spectator, console while the window is up, list position on a busy vote, players without the plugin.
 
+### Requested changes
+
+- [todo] (user, 2026-12-04) In thumbnail mode, show thumbnails for the nominated maps too. `RebuildNominated`
+  (`SMapVoteWindow.cpp`) currently draws the same text buttons in both views.
+
 ### Polish seen in the hub screenshots (suggestions, not yet asked for)
 
 - Compact rows: a long title runs into the short package name ("Deep Blue Astra...DM-DeepBlueAstral_20241229").
