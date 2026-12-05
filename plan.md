@@ -182,7 +182,9 @@ saved Chat toggle, shown by default.
     After sending fast, lines stopped appearing with **no warning** until a pause. That is stock: the shipped
     `Say` drops a rejected line silently (library `docs/plugin-workflow.md`).
   - User: a stock bot's line (sent by the server's chat call) appeared during a match.
-  - Not answered: own lines shaded and focus kept; unread count with chat hidden (to retest).
+  - Second vote (same session, after an AFK kick and a rejoin during the vote): a bot's line sent during the vote
+    showed in the window; with chat hidden the button showed `(1)` (user).
+  - Not answered: own lines shaded and focus kept.
 - **Name colors (user, 2026-12-04) [built, not yet run]:** the name is bold, left of the message: the speaker's
   team color (red, blue, gold for a fourth team), green without a team (deathmatch). The team comes from the
   message's `TeamNum`. DLL `20E301E7...BEBF9`.
