@@ -186,7 +186,7 @@ saved Chat toggle, shown by default.
     showed in the window; with chat hidden the button showed `(1)` (user).
   - Third and fourth votes: own lines sit on the lighter strip (user screenshot; shade is fine for now), the box
     keeps focus after Enter, and `Classic vote` looks good (user). Server `emv-chat1` stopped.
-- **Name colors (user, 2026-12-04) [built, not yet run]:** the name is bold, left of the message: the speaker's
+- **Name colors (user, 2026-12-04) [done, see the runs below]:** the name is bold, left of the message: the speaker's
   team color (red, blue, gold for a fourth team), green without a team (deathmatch). The team comes from the
   message's `TeamNum`. DLL `20E301E7...BEBF9`.
 - **Name colors in Deathmatch (2026-12-05, client `20261205-000147`, server `emv-chat2`):** user screenshots show
