@@ -8,6 +8,7 @@
 #include "UObject/UnrealType.h"
 #include "UObject/Package.h"
 #include "Templates/SharedPointer.h"
+#include "ChatTypes.h"
 
 class SWidget;
 
@@ -20,6 +21,15 @@ namespace MapVoteGame
 	FName ReadName(UObject* Obj, const TCHAR* Prop);
 	UObject* ReadObject(UObject* Obj, const TCHAR* Prop);
 	TArray<UObject*> ReadObjectArray(UObject* Obj, const TCHAR* Prop);
+	bool ReadBool(UObject* Obj, const TCHAR* Prop);
+
+	// Chat. Resolved apart from the vote exports: if any is missing only the chat panel is off.
+	// ResolveChatExports() must succeed before the other three are called.
+	bool ResolveChatExports();
+	FDelegateHandle RegisterChat(UObject* LocalPlayer, const FChatArchiveDelegate& Delegate);
+	void RemoveChat(UObject* LocalPlayer, FDelegateHandle Handle);
+	// Calls a UFunction of an actor that takes exactly one string (the player controller's Say and TeamSay).
+	bool CallStringFunction(UObject* Actor, const TCHAR* Function, const FString& Value);
 
 	// The game's exported functions. ResolveExports() must succeed before any of these is called.
 	bool ResolveExports();

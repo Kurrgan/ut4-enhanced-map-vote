@@ -7,6 +7,7 @@
 struct FMapVoteSettings
 {
 	bool bThumbnails = false;
+	bool bShowChat = true;
 	TArray<FString> Favorites;  // full map package paths; maps the current server lacks are kept
 
 	static FMapVoteSettings Load();

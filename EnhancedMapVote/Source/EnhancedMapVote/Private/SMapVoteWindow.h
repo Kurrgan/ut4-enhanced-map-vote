@@ -1,7 +1,7 @@
 // The EnhancedMapVote window (full screen): search, nominated maps on top, compact columns or thumbnails, starred
-// maps first, Classic and Close.
-// Pure engine Slate (no UT Slate classes). It knows nothing about the game: the module feeds it entries and
-// handles the three actions it reports.
+// maps first, a chat column on the right, Classic and Close.
+// Pure engine Slate (no UT Slate classes). It knows nothing about the game: the module feeds it entries and chat
+// lines and handles the actions it reports.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -11,6 +11,9 @@
 #include "Fonts/SlateFontInfo.h"
 #include "UObject/WeakObjectPtr.h"
 #include "MapVoteSettings.h"
+#include "ChatTypes.h"
+#include "Framework/SlateDelegates.h"
+#include "Styling/SlateTypes.h"
 
 class STextBlock;
 class SEditableTextBox;
@@ -18,6 +21,7 @@ class SVerticalBox;
 class SWrapBox;
 class SBox;
 class SScrollBox;
+class SScrollBar;
 class SDPIScaler;
 
 struct FMapVoteEntry
@@ -31,6 +35,7 @@ struct FMapVoteEntry
 };
 
 DECLARE_DELEGATE_OneParam(FOnMapVoteChosen, const FString& /*Package*/);
+DECLARE_DELEGATE_TwoParams(FOnMapVoteChat, const FString& /*Text*/, bool /*bTeam*/);
 
 class SMapVoteWindow : public SCompoundWidget
 {
@@ -39,6 +44,7 @@ public:
 		SLATE_EVENT(FOnMapVoteChosen, OnVote)
 		SLATE_EVENT(FSimpleDelegate, OnClassic)
 		SLATE_EVENT(FSimpleDelegate, OnClose)
+		SLATE_EVENT(FOnMapVoteChat, OnChat)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
@@ -48,6 +54,12 @@ public:
 	// Called by the module about four times a second with the live vote state.
 	void Update(const TArray<FMapVoteEntry>& NewEntries, int32 SecondsLeft, const FString& MyVotePackage);
 	void FocusSearch();
+
+	// Chat. History is the lines from before the window opened; they do not count as unread.
+	void SetChatHistory(const TArray<FChatLine>& History);
+	void AddChatLine(const FChatLine& Line);
+	// bAvailable false: the panel says so and takes no input. bTeamGame shows the Team button.
+	void SetChatState(bool bAvailable, bool bTeamGame);
 
 	// Fuzzy match tier of an entry for a normalized query: 0 empty query, 1 prefix, 2 substring, 3 letters in
 	// order, -1 no match. Public for the self-test in the module.
@@ -74,6 +86,17 @@ private:
 	FReply OnEntryClicked(FString Package);
 	FReply OnClassicClicked();
 	FReply OnCloseClicked();
+	TSharedRef<SWidget> MakeChatColumn();
+	void AppendChatWidget(const FChatLine& Line);
+	void UpdateChatToggle();
+	FReply OnToggleChat();
+	FReply OnChatMode(bool bTeam);
+	void OnChatTextChanged(const FText& Text);
+	void OnChatCommitted(const FText& Text, ETextCommit::Type CommitType);
+	FSlateColor ChatModeColor(bool bTeam) const;
+	EVisibility TeamButtonVisibility() const;
+	EVisibility ChatInputVisibility() const;
+	EVisibility ChatUnavailableVisibility() const;
 	const FSlateBrush* ScreenshotBrush(const FMapVoteEntry& Entry);
 	TSharedRef<SWidget> MakeRow(const FMapVoteEntry& Entry);
 	TSharedRef<SWidget> MakeTile(const FMapVoteEntry& Entry);
@@ -82,6 +105,18 @@ private:
 	FOnMapVoteChosen OnVote;
 	FSimpleDelegate OnClassic;
 	FSimpleDelegate OnClose;
+	FOnMapVoteChat OnChat;
+
+	TSharedPtr<SBox> ChatColumn;
+	TSharedPtr<SScrollBox> ChatScroll;
+	TSharedPtr<SScrollBar> ChatBar;
+	TSharedPtr<SEditableTextBox> ChatInput;
+	TSharedPtr<STextBlock> ChatToggleLabel;
+	TArray<TSharedRef<SWidget>> ChatWidgets;  // the lines in ChatScroll, oldest first
+	int32 UnreadChat = 0;
+	bool bChatAvailable = true;
+	bool bTeamGame = false;
+	bool bTeamChat = false;
 
 	TArray<FMapVoteEntry> Entries;
 	FString Query;
@@ -104,6 +139,7 @@ private:
 	FSlateBrush PanelBrush;
 	FSlateBrush RowBrush;
 	FSlateBrush PlaceholderBrush;
+	FSlateBrush ChatBrush;
 	TMap<FString, TSharedPtr<FSlateBrush>> ShotBrushes;
 	TArray<UObject*> RootedTextures;
 

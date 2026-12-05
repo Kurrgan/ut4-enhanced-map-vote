@@ -6,6 +6,7 @@
 #include "Fonts/SlateFontInfo.h"
 #include "Layout/Margin.h"
 #include "Widgets/Layout/SDPIScaler.h"
+#include "Widgets/Layout/SScrollBar.h"
 #include <new>
 
 DECLARE_LOG_CATEGORY_EXTERN(LogEnhancedMapVote, Log, All);
@@ -74,6 +75,12 @@ namespace MapVoteGame
 		return Out;
 	}
 
+	bool ReadBool(UObject* Obj, const TCHAR* Prop)
+	{
+		UBoolProperty* P = Obj ? FindField<UBoolProperty>(Obj->GetClass(), Prop) : nullptr;
+		return P && P->GetPropertyValue_InContainer(Obj);
+	}
+
 	// x64 MSVC member functions take `this` in the first argument register, so a plain function pointer with the
 	// object first calls the exported entry directly. By-value TSharedRef parameters follow the same rules on both
 	// sides (caller makes the copy, callee destroys it).
@@ -90,6 +97,16 @@ namespace MapVoteGame
 		FRegisterVote PRegisterVote = nullptr;
 		FAddViewportWidgetContent PAddViewportWidgetContent = nullptr;
 		FRemoveViewportWidgetContent PRemoveViewportWidgetContent = nullptr;
+
+		// A member function returning a class with a constructor (FDelegateHandle) takes a hidden result pointer as
+		// its second argument, after `this` (checked in the shipped client's code).
+		typedef void (*FRegisterChat)(UObject*, FDelegateHandle*, const FChatArchiveDelegate&);
+		typedef void (*FRemoveChat)(UObject*, FDelegateHandle);
+		typedef void (*FProcessEvent)(UObject*, UFunction*, void*);
+
+		FRegisterChat PRegisterChat = nullptr;
+		FRemoveChat PRemoveChat = nullptr;
+		FProcessEvent PProcessEvent = nullptr;
 
 		void* Export(const wchar_t* Module, const char* Decorated)
 		{
@@ -116,20 +133,71 @@ namespace MapVoteGame
 		return bOk;
 	}
 
+	bool ResolveChatExports()
+	{
+		const wchar_t* UT = L"UE4-UnrealTournament-Win64-Shipping.dll";
+		const wchar_t* Engine = L"UE4-Engine-Win64-Shipping.dll";
+		PRegisterChat = (FRegisterChat)Export(UT, "?RegisterChatArchiveChangedDelegate@UUTLocalPlayer@@UEAA?AVFDelegateHandle@@AEBV?$TBaseDelegate@XPEAVUUTLocalPlayer@@V?$TSharedPtr@VFStoredChatMessage@@$0A@@@@@@Z");
+		PRemoveChat = (FRemoveChat)Export(UT, "?RemoveChatArchiveChangedDelegate@UUTLocalPlayer@@UEAAXVFDelegateHandle@@@Z");
+		PProcessEvent = (FProcessEvent)Export(Engine, "?ProcessEvent@AActor@@UEAAXPEAVUFunction@@PEAX@Z");
+		const bool bOk = PRegisterChat && PRemoveChat && PProcessEvent;
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("chat exports %s (register %d, remove %d, call %d)"), bOk ? TEXT("ok") : TEXT("MISSING"),
+			PRegisterChat != nullptr, PRemoveChat != nullptr, PProcessEvent != nullptr);
+		return bOk;
+	}
+
+	FDelegateHandle RegisterChat(UObject* LocalPlayer, const FChatArchiveDelegate& Delegate)
+	{
+		FDelegateHandle Handle;
+		PRegisterChat(LocalPlayer, &Handle, Delegate);
+		return Handle;
+	}
+
+	void RemoveChat(UObject* LocalPlayer, FDelegateHandle Handle) { PRemoveChat(LocalPlayer, Handle); }
+
+	bool CallStringFunction(UObject* Actor, const TCHAR* Function, const FString& Value)
+	{
+		UFunction* F = Actor && PProcessEvent ? Actor->FindFunction(FName(Function)) : nullptr;
+		if (!F)
+		{
+			return false;
+		}
+		UStrProperty* Param = nullptr;
+		int32 Count = 0;
+		for (TFieldIterator<UProperty> It(F, EFieldIteratorFlags::ExcludeSuper); It && (It->PropertyFlags & CPF_Parm); ++It)
+		{
+			++Count;
+			Param = Cast<UStrProperty>(*It);
+		}
+		if (Count != 1 || !Param)
+		{
+			return false;
+		}
+		TArray<uint8> Block;
+		Block.AddZeroed(F->ParmsSize);
+		FString* Slot = Param->ContainerPtrToValuePtr<FString>(Block.GetData());
+		new (Slot) FString(Value);
+		PProcessEvent(Actor, F, Block.GetData());
+		Slot->~FString();
+		return true;
+	}
+
 	void ClientHideMapVote(UObject* PlayerController) { PClientHideMapVote(PlayerController); }
 	void OpenMapVote(UObject* LocalPlayer, UObject* GameState) { POpenMapVote(LocalPlayer, GameState); }
 	void RegisterVote(UObject* PlayerState, UObject* MapInfo) { PRegisterVote(PlayerState, MapInfo); }
 	void AddViewportWidgetContent(UObject* Viewport, TSharedRef<SWidget> Widget, int32 ZOrder) { PAddViewportWidgetContent(Viewport, Widget, ZOrder); }
 	void RemoveViewportWidgetContent(UObject* Viewport, TSharedRef<SWidget> Widget) { PRemoveViewportWidgetContent(Viewport, Widget); }
 
-	// SDPIScaler is a class, so reflection cannot report its size. Let the game's own constructor build one inside a
-	// larger buffer and look for writes past our compiled size. (It can only see members the constructor writes.)
-	static bool CheckScalerSize()
+	// Slate widgets are classes, so reflection cannot report their size, and we allocate some with our compiled size.
+	// Let the game's own constructor build one inside a larger buffer and look for writes past that size. (It can only
+	// see members the constructor writes.)
+	template <typename WidgetType>
+	static bool CheckClassSize(const TCHAR* Name)
 	{
-		const int32 Size = (int32)sizeof(SDPIScaler);
-		__declspec(align(16)) static uint8 Buffer[sizeof(SDPIScaler) * 2];
+		const int32 Size = (int32)sizeof(WidgetType);
+		__declspec(align(16)) static uint8 Buffer[sizeof(WidgetType) * 2];
 		FMemory::Memset(Buffer, 0xCD, sizeof(Buffer));
-		SDPIScaler* Scaler = ::new ((void*)Buffer) SDPIScaler();
+		WidgetType* Widget = ::new ((void*)Buffer) WidgetType();
 		int32 Written = 0;
 		for (int32 i = 0; i < (int32)sizeof(Buffer); ++i)
 		{
@@ -141,9 +209,9 @@ namespace MapVoteGame
 		const bool bOk = Written <= Size;
 		if (bOk)
 		{
-			Scaler->~SDPIScaler();
+			Widget->~WidgetType();
 		}
-		UE_LOG(LogEnhancedMapVote, Log, TEXT("class SDPIScaler: compiled %d, constructor writes up to %d %s"), Size, Written, bOk ? TEXT("") : TEXT("MISMATCH"));
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("class %s: compiled %d, constructor writes up to %d %s"), Name, Size, Written, bOk ? TEXT("") : TEXT("MISMATCH"));
 		return bOk;
 	}
 
@@ -172,7 +240,8 @@ namespace MapVoteGame
 			bAll &= bMatch;
 			UE_LOG(LogEnhancedMapVote, Log, TEXT("struct %s: compiled %d, game %d %s"), C.Name, C.Compiled, Live, bMatch ? TEXT("") : TEXT("MISMATCH"));
 		}
-		bAll &= CheckScalerSize();
+		bAll &= CheckClassSize<SDPIScaler>(TEXT("SDPIScaler"));
+		bAll &= CheckClassSize<SScrollBar>(TEXT("SScrollBar"));
 		return bAll;
 	}
 }

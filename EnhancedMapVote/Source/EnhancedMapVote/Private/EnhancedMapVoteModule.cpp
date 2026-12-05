@@ -10,6 +10,7 @@
 #include "Containers/Ticker.h"
 #include "MapVoteGame.h"
 #include "SMapVoteWindow.h"
+#include "ChatFeed.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogEnhancedMapVote, Log, All);
 DEFINE_LOG_CATEGORY(LogEnhancedMapVote);
@@ -76,9 +77,12 @@ class FEnhancedMapVoteModule : public IModuleInterface
 public:
 	virtual void StartupModule() override
 	{
-		UE_LOG(LogEnhancedMapVote, Log, TEXT("EnhancedMapVote loaded (full screen window)"));
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("EnhancedMapVote loaded (full screen window, chat column)"));
 		bExportsOk = ResolveExports();
+		bChatExportsOk = ResolveChatExports();
 		SelfTestSearch();
+		FChatFeed::SelfTest();
+		Chat.OnLine = FOnChatLine::CreateRaw(this, &FEnhancedMapVoteModule::OnChatLine);
 		TickHandle = FTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateRaw(this, &FEnhancedMapVoteModule::Tick), 0.25f);
 	}
 
@@ -86,6 +90,7 @@ public:
 	{
 		FTicker::GetCoreTicker().RemoveTicker(TickHandle);
 		CloseWindow();
+		Chat.Unsubscribe();
 	}
 
 private:
@@ -99,6 +104,15 @@ private:
 			bStructsOk = CheckStructSizes();
 			UE_LOG(LogEnhancedMapVote, Log, TEXT("window %s"), bExportsOk && bStructsOk ? TEXT("enabled") :
 				TEXT("DISABLED for this session (the stock vote window stays)"));
+		}
+
+		// listen to the chat all session, so the window opens with what was said before the vote
+		if (bExportsOk && bChatExportsOk && bStructsOk && !Chat.IsSubscribed())
+		{
+			if (UObject* Player = FindLiveInstance(FindNativeClass(TEXT("UTLocalPlayer"))))
+			{
+				Chat.Subscribe(Player);
+			}
 		}
 
 		UObject* GameState = FindLiveInstance(FindNativeClass(TEXT("UTGameState")));
@@ -170,14 +184,39 @@ private:
 				Entries.Add(E);
 			}
 			Window->Update(Entries, ReadInt(GameState, TEXT("VoteTimer")), MyVote);
+			Window->SetChatState(bChatExportsOk && Chat.IsSubscribed() && Chat.IsHealthy(), ReadBool(GameState, TEXT("bTeamGame")));
 		}
 		return true;
 	}
 
 	bool IsSpectator(UObject* PlayerState)
 	{
-		UBoolProperty* P = FindField<UBoolProperty>(PlayerState->GetClass(), TEXT("bOnlySpectator"));
-		return P && P->GetPropertyValue_InContainer(PlayerState);
+		return ReadBool(PlayerState, TEXT("bOnlySpectator"));
+	}
+
+	void OnChatLine(const FChatLine& Line)
+	{
+		if (Window.IsValid())
+		{
+			Window->AddChatLine(Line);
+		}
+	}
+
+	// The same stock calls the stock chat box makes on Enter: Say and TeamSay on the player controller. The game
+	// applies its own length limit and spam check, and sends the usual server call.
+	void OnChat(const FString& Text, bool bTeam)
+	{
+		UObject* LocalPlayer = FindLiveInstance(FindNativeClass(TEXT("UTLocalPlayer")));
+		UObject* Controller = ReadObject(LocalPlayer, TEXT("PlayerController"));
+		const TCHAR* const Function = bTeam ? TEXT("TeamSay") : TEXT("Say");
+		if (CallStringFunction(Controller, Function, Text))
+		{
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("chat line passed to %s (%d characters)"), Function, Text.Len());
+		}
+		else
+		{
+			UE_LOG(LogEnhancedMapVote, Warning, TEXT("chat line not sent: %s not available"), Function);
+		}
 	}
 
 	void OpenWindow(UObject* LocalPlayer, UObject* GameState)
@@ -190,7 +229,9 @@ private:
 		SAssignNew(Window, SMapVoteWindow)
 			.OnVote(FOnMapVoteChosen::CreateRaw(this, &FEnhancedMapVoteModule::OnVote))
 			.OnClassic(FSimpleDelegate::CreateRaw(this, &FEnhancedMapVoteModule::OnClassic))
-			.OnClose(FSimpleDelegate::CreateRaw(this, &FEnhancedMapVoteModule::OnClose));
+			.OnClose(FSimpleDelegate::CreateRaw(this, &FEnhancedMapVoteModule::OnClose))
+			.OnChat(FOnMapVoteChat::CreateRaw(this, &FEnhancedMapVoteModule::OnChat));
+		Window->SetChatHistory(Chat.GetLines());
 		ViewportClient = Viewport;
 		OpenMapVote(LocalPlayer, GameState);  // the stock dialog underneath keeps UT's UI mode and cursor; no-op if open
 		AddViewportWidgetContent(Viewport, Window.ToSharedRef(), WindowZOrder);
@@ -238,7 +279,9 @@ private:
 	FName LastMatchState;
 	FString MyVote;
 	EPending Pending = EPending::None;
+	FChatFeed Chat;
 	bool bExportsOk = false;
+	bool bChatExportsOk = false;
 	bool bStructsChecked = false;
 	bool bStructsOk = false;
 	bool bDismissed = false;

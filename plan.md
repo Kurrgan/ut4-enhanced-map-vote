@@ -153,11 +153,42 @@ were not reported.
   The title needs to clip before it, or the package name needs to go when space is short.
 - Thumbnail captions clip long titles against the vote count.
 - The thumbnail grid leaves an unused strip on the right; it could be centred or the tiles stretched.
-- Later: chat feed and chat entry in our window (covering the stock window hides its chat until then).
+- Chat feed and chat entry in our window: built, see "Chat panel" below.
+
+## Chat panel [built 2026-12-04; not yet run in game]
+
+Approved plan (user). Stock logic only: no function hooks, no server part. The user chose a right-hand column and a
+saved Chat toggle, shown by default.
+
+- **Receive:** `ChatFeed.cpp` subscribes to `UUTLocalPlayer::ChatArchiveChanged` through the exported
+  `RegisterChatArchiveChangedDelegate`, as the stock chat panel does. It listens all session and keeps 200 lines, so
+  the window opens with the recent chat.
+- **Send:** Enter calls the player controller's stock `Say` or `TeamSay` UFunction (`FindFunction` plus
+  `AActor::ProcessEvent`). The game applies its own 384-character limit and spam check. No console parsing.
+  Difference from stock: a line that starts with `/` is sent as chat, not run as a console command.
+- **One layout we declare ourselves:** `FStoredChatMessage` (`ChatTypes.h`), not reflected. Checked statically in the
+  shipped client (library `docs/plugin-workflow.md`). At runtime each message is checked before its strings are
+  read; three failures with no success turn the panel off ("Chat unavailable. Use Classic vote to chat.").
+- **Window:** chat column 440 units wide; `Hide chat` / `Chat (n)` button saved as `ShowChat` in `Mod.ini`; `All`
+  and, in team games, `Team`. With chat shown the compact list has one column less: 2 instead of 3 at 1080p, 3
+  instead of 4 at 1440p, 4 instead of 5 at 4K (computed from the layout code, not yet seen).
+- **Checks done (static):** builds; new imports are only those of this feature; `SMapVoteWindow` vtable still 66
+  slots; a constructor-write size check was added for `SScrollBar`, which we now allocate. DLL SHA256
+  `F8F509E6...B304A`, staged into the test client copy. The release zip still holds the tested 0.1 build.
+- [next] Test client run with the test server (user at the keyboard):
+  1. client log: chat exports ok, both new self-tests pass, `SScrollBar` size check, `chat feed subscribed`;
+  2. a line typed before the match ends is in the panel when the vote opens;
+  3. a line typed in the panel comes back as an own (shaded) line;
+  4. a server notice (`mapvote.js` `notice:<text>`) appears;
+  5. a team game shows `Team` and team chat arrives; DM has no `Team` button;
+  6. fast repeated lines give the stock spam message;
+  7. hide and show chat (list gains a column), unread count, the choice survives a restart;
+  8. Classic still shows the stock window with its chat; a second vote is clean; votes still count.
+- [todo] After the test: README and `release/README.txt` (they still say there is no chat), new zip, hub trial.
 
 ## Ideas, not in v1 (suggestions only)
 
-Number-key voting, a chat box, a player-count hint per map, the stock window's chat panel and player list.
+Number-key voting, a player-count hint per map, the stock window's player list.
 (Remembering the view choice is done: saved options, see above.)
 
 ## Records
