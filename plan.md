@@ -5,9 +5,10 @@ from the planning session on 2026-12-03; status marks are kept up to date in thi
 
 Status legend: **[done]** finished and verified, **[next]** the next step, **[todo]** not started.
 
-**Where we are (2026-12-05):** the chat column and name colors pass in the test client; the release zip
-(`build/release/EnhancedMapVote-0.1.zip`, DLL SHA256 `20E301E7...BEBF9`) has them and has not been tried on a hub.
-**Next step (user): add the player list** (section "Player list").
+**Where we are (2026-12-05):** version 0.2.0 (chat column, player list, design pass) is published on the GitHub
+releases page (`EnhancedMapVote-0.2.0.zip`, DLL SHA256 `E7D3BC62...BBDA70A`). It passed in the test client and has
+not been tried on a hub. Versions use three numbers from 0.2.0 on; the first release is tagged `v0.1`.
+**Next step: hub trial (user).** Open request: thumbnails for nominated maps in thumbnail view.
 
 ## Goal (from the user)
 
@@ -109,10 +110,13 @@ python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C
   `seq-mapvote-stage3-stock-20261203-205224`, `-latejoin-20261203-205634` (invalid: `end` sent to an empty server
   that was not in a running match) and `-latejoin2-20261203-205832`. Tripwire clean, install hashes identical.
 
-### Stage 4: release [private testing since 2026-12-03; not released]
+### Stage 4: release [0.1 pre-release 2026-12-04; 0.2.0 released 2026-12-05; hub trial next]
 
-Current zip: `build/release/EnhancedMapVote-0.1.zip`. The older MapVotePlus notes below are history; the DLL path
-cleanup is done.
+Current zip: `build/release/EnhancedMapVote-0.2.0.zip` (published 2026-12-05, GitHub release `v0.2.0`; zip SHA256
+`1087A8C3...6E626`). Only the `.uplugin` version changed after the last tested run; the DLL is the tested one.
+Release steps: set `VersionName` in the `.uplugin`, update `release/README.txt` and `README.md`, build (or copy the
+`.uplugin` into `build/stage/EnhancedMapVote/`), `python -B release/make_zip.py`, check the zip for local paths and
+names, commit, push, `gh release create`. The older MapVotePlus notes below are history; the DLL path cleanup is done.
 
 - [done] `python -B release/make_zip.py` writes `build/release/MapVotePlus-0.1.zip` (uplugin, the tested DLL,
   `README.txt` from `release/` with the DLL's SHA256). Not yet installed from the zip anywhere.
@@ -247,7 +251,7 @@ Approved plan (user, 2026-12-05). Read only: no game function is called and noth
 - **Quieter team headings (2026-12-05):** small regular grey text followed by a faint rule in the team color. DLL
   SHA256 `E7D3BC62...BBDA70A`, server `emv-quiet1`, client `20261205-010742`: user "this looks fantastic". Tripwire
   clean, installed game files unchanged.
-- [next] Hub trial by the user. New release zip when the user asks (the zip still lacks the player list).
+- [done] Released as 0.2.0 (user asked, 2026-12-05). [next] Hub trial by the user.
 
 ### Worth exploring later (user, 2026-12-05; not asked for yet)
 

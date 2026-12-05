@@ -1,5 +1,5 @@
-EnhancedMapVote 0.1 (test release)
-==================================
+EnhancedMapVote 0.2.0 (test release)
+====================================
 
 A replacement for the end-of-match map vote window in Unreal Tournament 4.
 
@@ -13,8 +13,8 @@ A replacement for the end-of-match map vote window in Unreal Tournament 4.
   * Chat on the right: the recent chat, and a box to type in (press Enter). In team
     games a "Team" button sends to your team only. Names are in team colors, or green
     without teams. "Hide chat" gives the space to the maps and counts new lines.
-  * A player list next to the chat, with (admin) and (spec) marks. It hides with the
-    chat.
+  * A player list next to the chat, grouped by team in team games, with (admin) and
+    (spec) marks. It hides with the chat.
   * "Classic vote" shows the normal window. "Close" closes the vote window; open it
     again from the game menu with MAP VOTE (you then get the normal window).
 
@@ -37,6 +37,7 @@ Install
 -------
 1. Close the game. If you have the earlier test version, delete the folder
    Plugins\MapVotePlus first. With both installed you would get two windows.
+   If you have version 0.1, let the new files replace the old ones.
 2. Unzip into the Plugins folder of the game. With a default installation that is:
 
        C:\Program Files\UnrealTournament\UnrealTournament\Plugins\
@@ -64,9 +65,9 @@ Before you install
 ------------------
 * This is a program file (DLL) that runs inside the game. Install it only if you trust
   where you got it. Compare the checksum below.
-* It is a test release. It was tried in a test copy of the game and briefly on a
-  hub (the chat only in the test copy). Not yet tried much: spectating, many screen
-  shapes, and long play sessions.
+* It is a test release. It was tried in a test copy of the game. An earlier version
+  was tried briefly on a hub; the chat and the player list were not. Not yet tried
+  much: spectating, full servers, many screen shapes, and long play sessions.
 
 
 Checksum

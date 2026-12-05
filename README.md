@@ -40,7 +40,7 @@ SHA256 values (file fingerprints) are in the release notes. You can compare them
 1. Close the game.
 2. If the folder `UnrealTournament\Plugins\MapVotePlus` exists, delete it. It holds an earlier test version, and two
    versions show two windows.
-3. Download `EnhancedMapVote-0.1.zip` from the [releases page](../../releases).
+3. Download `EnhancedMapVote-0.2.0.zip` from the [releases page](../../releases).
 4. Extract the zip into the `UnrealTournament\Plugins` folder of the game. The default location is
    `C:\Program Files\UnrealTournament\UnrealTournament\Plugins`.
 5. Make sure that the file `Plugins\EnhancedMapVote\EnhancedMapVote.uplugin` exists.
@@ -50,10 +50,10 @@ To remove the plugin, close the game and delete the `Plugins\EnhancedMapVote` fo
 
 ## Status
 
-Version 0.1 is a test release. On 2026-12-03, it passed tests in a separate copy of the game. It also worked on a
-public game server with 255 maps at 4K resolution. The chat column passed tests in the separate copy on 2026-12-05.
-It is not yet tested on a public server. The player list also passed tests in the separate copy on 2026-12-05.
-It is not in the release zip yet. Tests continue. [`plan.md`](plan.md) holds the work notes.
+Version 0.2.0 is a test release. It adds the chat column and the player list. Both passed tests in a separate copy of
+the game on 2026-12-05, and are not yet tested on a public server. An earlier version worked on a public game server
+with 255 maps at 4K resolution. The `(spec)` mark is not yet seen in a game. Tests continue.
+[`plan.md`](plan.md) holds the work notes.
 
 ## Build
 
