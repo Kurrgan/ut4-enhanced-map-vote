@@ -175,13 +175,25 @@ saved Chat toggle, shown by default.
 - **Checks done (static):** builds; new imports are only those of this feature; `SMapVoteWindow` vtable still 66
   slots; a constructor-write size check was added for `SScrollBar`, which we now allocate. DLL SHA256
   `F8F509E6...B304A`, staged into the test client copy. The release zip still holds the tested 0.1 build.
+- **First test client run (2026-12-04, DLL `F8F509E6...B304A`, client `20261204-232925`, server `emv-chat1`):**
+  - Log: chat exports ok, self-tests pass, `SScrollBar` size check passes, first message passed the layout check;
+    28 lines passed to `Say`; no plugin warnings; the vote counted and the server travelled to the voted map.
+  - User: chat typed before the vote was in the window; a server notice appeared; nothing looked out of place.
+    After sending fast, lines stopped appearing with **no warning** until a pause. That is stock: the shipped
+    `Say` drops a rejected line silently (library `docs/plugin-workflow.md`).
+  - User: a stock bot's line (sent by the server's chat call) appeared during a match.
+  - Not answered: own lines shaded and focus kept; unread count with chat hidden (to retest).
+- **Name colors (user, 2026-12-04) [built, not yet run]:** the name is bold, left of the message: the speaker's
+  team color (red, blue, gold for a fourth team), green without a team (deathmatch). The team comes from the
+  message's `TeamNum`. DLL `20E301E7...BEBF9`.
 - [next] Test client run with the test server (user at the keyboard):
   1. client log: chat exports ok, both new self-tests pass, `SScrollBar` size check, `chat feed subscribed`;
   2. a line typed before the match ends is in the panel when the vote opens;
   3. a line typed in the panel comes back as an own (shaded) line;
   4. a server notice (`mapvote.js` `notice:<text>`) appears;
-  5. a team game shows `Team` and team chat arrives; DM has no `Team` button;
-  6. fast repeated lines give the stock spam message;
+  5. a team game shows `Team` and team chat arrives; DM has no `Team` button; names are red and blue in a team
+     game and green in DM;
+  6. (done) fast repeated lines are dropped silently, as stock does;
   7. hide and show chat (list gains a column), unread count, the choice survives a restart;
   8. Classic still shows the stock window with its chat; a second vote is clean; votes still count.
 - [todo] After the test: README and `release/README.txt` (they still say there is no chat), new zip, hub trial.

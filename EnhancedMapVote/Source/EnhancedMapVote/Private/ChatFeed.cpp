@@ -81,7 +81,8 @@ void FChatFeed::Receive(UUTLocalPlayer* LocalPlayer, TSharedPtr<FStoredChatMessa
 	{
 		UE_LOG(LogEnhancedMapVote, Log, TEXT("chat feed: first message passed the layout check"));
 	}
-	const FChatLine Line = Format(Message->Type, Message->Sender, Message->Message, Message->Color, Message->bMyChat);
+	const FChatLine Line = Format(Message->Type, Message->Sender, Message->Message, Message->Color, Message->bMyChat,
+		Message->TeamNum);
 	if (Lines.Num() >= MaxLines)
 	{
 		Lines.RemoveAt(0);
@@ -90,7 +91,20 @@ void FChatFeed::Receive(UUTLocalPlayer* LocalPlayer, TSharedPtr<FStoredChatMessa
 	OnLine.ExecuteIfBound(Line);
 }
 
-FChatLine FChatFeed::Format(FName Type, const FString& Sender, const FString& Message, const FLinearColor& Color, bool bMine)
+FLinearColor FChatFeed::NameColor(uint8 TeamNum)
+{
+	// UT's team order (red, blue, green, gold), lightened to read on the dark panel
+	switch (TeamNum)
+	{
+	case 0: return FLinearColor(1.0f, 0.16f, 0.12f, 1.0f);
+	case 1: return FLinearColor(0.16f, 0.42f, 1.0f, 1.0f);
+	case 3: return FLinearColor(1.0f, 0.75f, 0.1f, 1.0f);
+	default: return FLinearColor(0.15f, 0.85f, 0.2f, 1.0f);  // no team (255), and the third team
+	}
+}
+
+FChatLine FChatFeed::Format(FName Type, const FString& Sender, const FString& Message, const FLinearColor& Color, bool bMine,
+	uint8 TeamNum)
 {
 	FChatLine Line;
 	Line.bMine = bMine;
@@ -124,30 +138,35 @@ FChatLine FChatFeed::Format(FName Type, const FString& Sender, const FString& Me
 		Line.Color = FMath::Lerp(Color, FLinearColor::White, 0.4f);  // dark team colors stay readable
 		Line.Color.A = 1.0f;
 	}
-	Line.Text = (bTeam ? FString(TEXT("[Team] ")) : FString())
-		+ (Name.IsEmpty() ? Tag + Body : Name + TEXT(": ") + Tag + Body);
+	Line.Name = (bTeam ? FString(TEXT("[Team] ")) : FString()) + (Name.IsEmpty() ? FString() : Name + TEXT(":"));
+	Line.NameColor = NameColor(TeamNum);
+	Line.Text = Tag + Body;
 	return Line;
 }
 
 void FChatFeed::SelfTest()
 {
-	struct FCase { const TCHAR* Type; const TCHAR* Sender; const TCHAR* Message; const TCHAR* Expected; };
+	struct FCase { const TCHAR* Type; const TCHAR* Sender; const TCHAR* Message; const TCHAR* Name; const TCHAR* Text; };
 	const FCase Cases[] = {
-		{ TEXT("CHAT_Local"), TEXT("Bob"), TEXT("gg"), TEXT("Bob: gg") },
-		{ TEXT("CHAT_Team"), TEXT("Bob"), TEXT("gg"), TEXT("[Team] Bob: gg") },
-		{ TEXT("CHAT_Whisper"), TEXT("Bob"), TEXT("psst"), TEXT("Bob: [whisper] psst") },
-		{ TEXT("CHAT_System"), TEXT("Bob"), TEXT("Server notice"), TEXT("Server notice") },
-		{ TEXT("CHAT_Lobby"), TEXT(""), TEXT("[Amy] hello"), TEXT("Amy: (from Game) hello") },
+		{ TEXT("CHAT_Local"), TEXT("Bob"), TEXT("gg"), TEXT("Bob:"), TEXT("gg") },
+		{ TEXT("CHAT_Team"), TEXT("Bob"), TEXT("gg"), TEXT("[Team] Bob:"), TEXT("gg") },
+		{ TEXT("CHAT_Whisper"), TEXT("Bob"), TEXT("psst"), TEXT("Bob:"), TEXT("[whisper] psst") },
+		{ TEXT("CHAT_System"), TEXT("Bob"), TEXT("Server notice"), TEXT(""), TEXT("Server notice") },
+		{ TEXT("CHAT_Lobby"), TEXT(""), TEXT("[Amy] hello"), TEXT("Amy:"), TEXT("(from Game) hello") },
 	};
 	int32 Failures = 0;
 	for (const FCase& C : Cases)
 	{
-		const FString Got = Format(FName(C.Type), C.Sender, C.Message, FLinearColor::White, false).Text;
-		if (Got != C.Expected)
+		const FChatLine Got = Format(FName(C.Type), C.Sender, C.Message, FLinearColor::White, false, 255);
+		if (Got.Name != C.Name || Got.Text != C.Text)
 		{
 			++Failures;
-			UE_LOG(LogEnhancedMapVote, Warning, TEXT("chat format self-test: got '%s', expected '%s'"), *Got, C.Expected);
+			UE_LOG(LogEnhancedMapVote, Warning, TEXT("chat format self-test: got '%s' '%s', expected '%s' '%s'"), *Got.Name, *Got.Text,
+				C.Name, C.Text);
 		}
 	}
 	UE_LOG(LogEnhancedMapVote, Log, TEXT("chat format self-test: %d of %d passed"), (int32)ARRAY_COUNT(Cases) - Failures, (int32)ARRAY_COUNT(Cases));
+	const FLinearColor Red = NameColor(0), Blue = NameColor(1), Green = NameColor(255);
+	const bool bColors = Red.R > Red.G && Red.R > Red.B && Blue.B > Blue.R && Blue.B > Blue.G && Green.G > Green.R && Green.G > Green.B;
+	UE_LOG(LogEnhancedMapVote, Log, TEXT("chat name color self-test: %s"), bColors ? TEXT("passed") : TEXT("FAILED"));
 }

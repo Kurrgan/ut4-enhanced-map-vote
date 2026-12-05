@@ -23,7 +23,10 @@ public:
 	FOnChatLine OnLine;
 
 	// How a message reads in our window. Public for the self-test.
-	static FChatLine Format(FName Type, const FString& Sender, const FString& Message, const FLinearColor& Color, bool bMine);
+	static FChatLine Format(FName Type, const FString& Sender, const FString& Message, const FLinearColor& Color, bool bMine,
+		uint8 TeamNum);
+	// The color of a speaker's name: their team's, or green without a team (deathmatch, hub messages).
+	static FLinearColor NameColor(uint8 TeamNum);
 	static void SelfTest();
 
 private:

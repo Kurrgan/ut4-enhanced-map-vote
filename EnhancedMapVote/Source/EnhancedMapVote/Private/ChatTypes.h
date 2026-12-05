@@ -38,7 +38,9 @@ typedef TBaseDelegate<void, UUTLocalPlayer*, TSharedPtr<FStoredChatMessage>> FCh
 // One chat line as the window shows it (our own copy; holds nothing of the game's).
 struct FChatLine
 {
+	FString Name;  // the speaker as shown, e.g. "Bob:" or "[Team] Bob:"; empty for system lines
 	FString Text;
-	FLinearColor Color = FLinearColor::White;
+	FLinearColor NameColor = FLinearColor::White;  // the speaker's team; green without one
+	FLinearColor Color = FLinearColor::White;      // the message
 	bool bMine = false;
 };

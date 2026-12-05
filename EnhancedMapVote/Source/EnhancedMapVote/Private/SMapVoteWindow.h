@@ -143,7 +143,7 @@ private:
 	TMap<FString, TSharedPtr<FSlateBrush>> ShotBrushes;
 	TArray<UObject*> RootedTextures;
 
-	FSlateFontInfo FontTitle, FontTimer, FontLabel, FontRow, FontRowSmall, FontTile, FontStar;
+	FSlateFontInfo FontTitle, FontTimer, FontLabel, FontRow, FontRowSmall, FontTile, FontStar, FontChatName;
 	FString LastListSignature;
 	FString LastNominatedSignature;
 };

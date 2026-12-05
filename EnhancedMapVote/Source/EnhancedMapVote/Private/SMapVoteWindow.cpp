@@ -45,6 +45,7 @@ namespace
 	const float ChatWidth = 440.0f;  // the chat column, including the gap to the maps
 	const float ChatGap = 16.0f;
 	const int32 MaxChatInput = 384;  // UT's MAX_CHAT_TEXT_SIZE
+	const float MaxNameWidth = 170.0f;  // a longer name wraps, so the message keeps room
 }
 
 void SMapVoteWindow::Construct(const FArguments& InArgs)
@@ -64,6 +65,7 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 	FontLabel = Lato(true, 14);
 	FontRow = Lato(false, 19);
 	FontRowSmall = Lato(false, 13);
+	FontChatName = Lato(true, 13);
 	FontTile = Lato(true, 18);
 	FontStar = Lato(true, 24);
 
@@ -300,15 +302,31 @@ void SMapVoteWindow::AppendChatWidget(const FChatLine& Line)
 		ChatScroll->RemoveSlot(ChatWidgets[0]);
 		ChatWidgets.RemoveAt(0);
 	}
-	// plain text block: what players type is never read as markup
+	// plain text blocks: what players type is never read as markup. The name sits left of the message in its own
+	// color; the message wraps beside it.
+	TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+	if (!Line.Name.IsEmpty())
+	{
+		Row->AddSlot().AutoWidth().VAlign(VAlign_Top).Padding(0.0f, 0.0f, 6.0f, 0.0f)
+		[
+			SNew(STextBlock).Font(FontChatName).ColorAndOpacity(FSlateColor(Line.NameColor))
+			.WrapTextAt(MaxNameWidth)
+			.WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)
+			.Text(FText::FromString(Line.Name))
+		];
+	}
+	Row->AddSlot().FillWidth(1.0f).VAlign(VAlign_Top)
+	[
+		SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Line.Color)).AutoWrapText(true)
+		.WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)
+		.Text(FText::FromString(Line.Text))
+	];
 	TSharedRef<SWidget> Widget = SNew(SBorder)
 		.BorderImage(&ChatBrush)
 		.BorderBackgroundColor(FSlateColor(FLinearColor(1.0f, 1.0f, 1.0f, Line.bMine ? 0.07f : 0.0f)))
 		.Padding(FMargin(4.0f, 3.0f))
 		[
-			SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Line.Color)).AutoWrapText(true)
-			.WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)
-			.Text(FText::FromString(Line.Text))
+			Row
 		];
 	ChatScroll->AddSlot()[Widget];
 	ChatWidgets.Add(Widget);
