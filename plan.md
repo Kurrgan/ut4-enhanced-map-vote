@@ -5,6 +5,10 @@ from the planning session on 2026-12-03; status marks are kept up to date in thi
 
 Status legend: **[done]** finished and verified, **[next]** the next step, **[todo]** not started.
 
+**Where we are (2026-12-05):** the chat column and name colors pass in the test client; the release zip
+(`build/release/EnhancedMapVote-0.1.zip`, DLL SHA256 `20E301E7...BEBF9`) has them and has not been tried on a hub.
+**Next step (user): add the player list** (section "Player list").
+
 ## Goal (from the user)
 
 On the user's hub, the stock vote window shows large thumbnails sorted alphabetically. Most players lack most map
@@ -41,7 +45,8 @@ against the shipped client.
   package name, or the name without its `DM-`/`CTF-` prefix), substring, letters in order.
 
 Source: `EnhancedMapVote/Source/EnhancedMapVote/Private/` (`EnhancedMapVoteModule.cpp` takeover and feeding,
-`MapVoteGame.*` reflection and exports, `SMapVoteWindow.*` the window).
+`MapVoteGame.*` reflection and exports, `SMapVoteWindow.*` the window, `ChatFeed.*` and `ChatTypes.h` the chat,
+`MapVoteSettings.*` saved options).
 Build: the library's `tools/ut4sdk/build_plugin.py` (see its `docs/plugin-workflow.md`):
 ```
 python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C:\Program Files\UnrealTournament"
@@ -210,9 +215,32 @@ saved Chat toggle, shown by default.
   7. hide and show chat (list gains a column), unread count, the choice survives a restart;
   8. Classic still shows the stock window with its chat; a second vote is clean; votes still count.
 
+## Player list [next; requested by the user 2026-12-05; not planned or built]
+
+The stock vote window shows a player list beside its chat; ours covers it. Ask the user before building: where it
+goes, what each row shows, and whether rows do anything when clicked.
+
+Research so far [static: mirror source; the mirror is older than the shipped game, so check on the client]:
+- **Stock:** `SUTPlayerListPanel` (`Private/Slate/Panels/SUTPlayerListPanel.cpp`), 208 units wide, right of the
+  900-unit chat area in `SUTMapVoteDialog`. It walks `GameState.PlayerArray`, groups by team, then sorts by name.
+  A click opens a menu (player card, kick vote, admin kick or ban, and an `@name ` whisper in the chat box, among
+  others; read `OnGenerateWidgetForPlayerList` and the menu code before offering any).
+- **Data we can read by reflection, as we already read map info:** `GameState.PlayerArray`; per player
+  `PlayerName`, `Ping` (a byte), `bIsABot`, `bOnlySpectator`, `bIsInactive`, `Team` then `TeamIndex`;
+  `UTGameState.bTeamGame` (already read). These are `UPROPERTY`s in the mirror.
+- **Reuse:** `FChatFeed::NameColor(TeamIndex)` for name colors; `MapVoteGame::Read*`; the module's 4 Hz tick feeds
+  the window; rebuild the list only when a signature string changes (as the map list does).
+- **Layout:** the right column is chat (440 units). With chat shown the map list already has only 2 compact columns
+  at 1080p, so a third column would cost maps; sharing the chat column (list above chat) is the other option.
+- Whisper: the server turns a `Say` line that starts with `@` into a direct message (`DirectSay`).
+
 ## Ideas, not in v1 (suggestions only)
 
-Number-key voting, a player-count hint per map, the stock window's player list.
+Number-key voting, a player-count hint per map.
+
+Offered, not decided (2026-12-05): ignore the console key's backtick in the search box; our own "not sent" notice
+when a typed line does not come back (a guess, since the game drops spam silently). The shade of own chat rows is
+fine for now and may be tweaked later (user).
 (Remembering the view choice is done: saved options, see above.)
 
 ## Records
@@ -225,4 +253,7 @@ Number-key voting, a player-count hint per map, the stock window's player list.
 - Client runs (library `build/clienttest/`): `20261203-191354` (gate), `-193052` (stage 1), `-194758` (stage 2).
 - Server sequences (library `tools/frida/sequences/`): `mapvote_start.json`, `mapvote_timeline.json`,
   `mapvote_stage1.json`, `mapvote_stage2.json`; tail `tools/frida/tails/mapvote.js`.
+- Chat test (2026-12-04 and -05): servers `emv-chat1` (DM), `-chat2` (DM), `-chat3` (TDM); clients
+  `20261204-232925`, `20261205-000147` and the later session; receipts `seq-emv-chat-*`; sequences
+  `<library>/build/mapvote/chat-*.json`; user screenshots in their own screenshot folder (not copied).
 - Workflow and kit findings: the library's `docs/plugin-workflow.md`. Study: `docs/map-vote-study.md`.
