@@ -10,9 +10,15 @@ A replacement for the end-of-match map vote window in Unreal Tournament 4.
   * Compact columns, or thumbnails (button next to the search box).
   * Star the maps you like (the * button): they are listed first.
   * Your view choice and stars are remembered.
-  * "Classic vote" shows the normal window, which also has the chat (this window has
-    no chat yet). "Close" closes the vote window; open it again from the game menu
-    with MAP VOTE (you then get the normal window).
+  * Chat on the right: the recent chat, and a box to type in (press Enter). In team
+    games a "Team" button sends to your team only. Names are in team colors, or green
+    without teams. "Hide chat" gives the space to the maps and counts new lines.
+  * "Classic vote" shows the normal window. "Close" closes the vote window; open it
+    again from the game menu with MAP VOTE (you then get the normal window).
+
+If you send chat lines too quickly, the game drops them without a message (the normal
+chat does the same). Wait a few seconds. A line starting with "/" is sent as chat, not
+run as a command.
 
 It runs only on your own computer. The server needs nothing. Your vote is sent the
 normal way and counts the same as everyone else's. Players without the plugin keep the
@@ -57,7 +63,8 @@ Before you install
 * This is a program file (DLL) that runs inside the game. Install it only if you trust
   where you got it. Compare the checksum below.
 * It is a test release. It was tried in a test copy of the game and briefly on a
-  hub. Not yet tried much: spectating, many screen shapes, and long play sessions.
+  hub (the chat only in the test copy). Not yet tried much: spectating, many screen
+  shapes, and long play sessions.
 
 
 Checksum

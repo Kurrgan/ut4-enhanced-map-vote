@@ -11,6 +11,10 @@ each vote has the same weight. Players without the plugin continue to see the or
 - A list of the maps that have votes, with the vote counts
 - A compact list in columns, or a view with map pictures
 - A `*` button on each map that puts the map at the start of the list
+- A chat column with the recent chat and a box to type in. In team games, a `Team` button sends a line to your team
+  only.
+- Player names in the color of their team, or green in games without teams
+- A `Hide chat` button that gives the space to the maps. While chat is hidden, the button counts the new lines.
 - A `Classic vote` button that shows the original window
 - A `Close` button that closes the vote window
 
@@ -19,7 +23,9 @@ The plugin saves your view and your starred maps in the `[EnhancedMapVote]` sect
 
 ## Limits
 
-- The window has no chat. To use the chat during a vote, click `Classic vote`.
+- The game silently drops a chat line that you send too soon after other lines. The original chat box does the same.
+  Wait a few seconds and send the line again.
+- The chat column sends a line that starts with `/` as chat. It does not run it as a command.
 - After you click `Classic vote` or `Close`, the plugin window stays hidden until the next map vote.
 - The plugin works only with Windows 64-bit and game build 3525360.
 
@@ -42,7 +48,8 @@ To remove the plugin, close the game and delete the `Plugins\EnhancedMapVote` fo
 ## Status
 
 Version 0.1 is a test release. On 2026-12-03, it passed tests in a separate copy of the game. It also worked on a
-public game server with 255 maps at 4K resolution. Tests continue. [`plan.md`](plan.md) holds the work notes.
+public game server with 255 maps at 4K resolution. The chat column passed tests in the separate copy on 2026-12-05.
+It is not yet tested on a public server. Tests continue. [`plan.md`](plan.md) holds the work notes.
 
 ## Build
 

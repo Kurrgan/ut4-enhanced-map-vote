@@ -155,7 +155,7 @@ were not reported.
 - The thumbnail grid leaves an unused strip on the right; it could be centred or the tiles stretched.
 - Chat feed and chat entry in our window: built, see "Chat panel" below.
 
-## Chat panel [built 2026-12-04; not yet run in game]
+## Chat panel [done in the test client 2026-12-05; hub trial next]
 
 Approved plan (user). Stock logic only: no function hooks, no server part. The user chose a right-hand column and a
 saved Chat toggle, shown by default.
@@ -189,7 +189,17 @@ saved Chat toggle, shown by default.
 - **Name colors (user, 2026-12-04) [built, not yet run]:** the name is bold, left of the message: the speaker's
   team color (red, blue, gold for a fourth team), green without a team (deathmatch). The team comes from the
   message's `TeamNum`. DLL `20E301E7...BEBF9`.
-- [next] Test client run with the test server (user at the keyboard):
+- **Name colors in Deathmatch (2026-12-05, client `20261205-000147`, server `emv-chat2`):** user screenshots show
+  bold green names (own and bot), white text, own rows shaded, a grey server notice, and a four-line message that
+  wraps under the message column. All self-tests pass in the log.
+- **Team Deathmatch (2026-12-05, server `emv-chat3`):** user screenshots show their own name red, two bots blue,
+  the `Team` button, a `[Team]` line with a tinted message, and an `All` line without the tag. The console key opens
+  the console over our window, but its backtick is also typed into the search box (user uses the console to free the
+  mouse); not changed.
+- [done] README, `release/README.txt` and a new zip (the build without chat is kept as
+  `build/release/EnhancedMapVote-0.1-before-chat.zip`).
+- [next] Hub trial of the chat build by the user.
+- Test list used for the runs above:
   1. client log: chat exports ok, both new self-tests pass, `SScrollBar` size check, `chat feed subscribed`;
   2. a line typed before the match ends is in the panel when the vote opens;
   3. a line typed in the panel comes back as an own (shaded) line;
@@ -199,7 +209,6 @@ saved Chat toggle, shown by default.
   6. (done) fast repeated lines are dropped silently, as stock does;
   7. hide and show chat (list gains a column), unread count, the choice survives a restart;
   8. Classic still shows the stock window with its chat; a second vote is clean; votes still count.
-- [todo] After the test: README and `release/README.txt` (they still say there is no chat), new zip, hub trial.
 
 ## Ideas, not in v1 (suggestions only)
 
