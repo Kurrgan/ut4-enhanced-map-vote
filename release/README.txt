@@ -1,4 +1,4 @@
-EnhancedMapVote 0.2.0 (test release)
+EnhancedMapVote 0.2.1 (test release)
 ====================================
 
 A replacement for the end-of-match map vote window in Unreal Tournament 4.
@@ -37,7 +37,7 @@ Install
 -------
 1. Close the game. If you have the earlier test version, delete the folder
    Plugins\MapVotePlus first. With both installed you would get two windows.
-   If you have version 0.1, let the new files replace the old ones.
+   If you have an earlier version, let the new files replace the old ones.
 2. Unzip into the Plugins folder of the game. With a default installation that is:
 
        C:\Program Files\UnrealTournament\UnrealTournament\Plugins\
@@ -66,7 +66,8 @@ Before you install
 * This is a program file (DLL) that runs inside the game. Install it only if you trust
   where you got it. Compare the checksum below.
 * It is a test release. It was tried in a test copy of the game. An earlier version
-  was tried briefly on a hub; the chat and the player list were not. Not yet tried
+  was tried briefly on a hub; the chat, the player list and the new button behavior
+  were not. Not yet tried
   much: spectating, full servers, many screen shapes, and long play sessions.
 
 

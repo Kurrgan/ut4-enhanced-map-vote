@@ -8,8 +8,8 @@ Status legend: **[done]** finished and verified, **[next]** the next step, **[to
 **Where we are (2026-12-05):** version 0.2.0 (chat column, player list, design pass) is published on the GitHub
 releases page (`EnhancedMapVote-0.2.0.zip`, DLL SHA256 `E7D3BC62...BBDA70A`). It passed in the test client and has
 not been tried on a hub. Versions use three numbers from 0.2.0 on; the first release is tagged `v0.1`.
-**Next step: hub trial (user).** A later build (one `Close` button, `MAP VOTE` reopens our window) passed in the
-test client and is not released. Open request: thumbnails for nominated maps in thumbnail view.
+**Next step: hub trial (user).** 0.2.1 (one `Close` button, `MAP VOTE` reopens our window) passed in the test client
+and is the current release. Open request: thumbnails for nominated maps in thumbnail view.
 
 ## Goal (from the user)
 
@@ -151,7 +151,7 @@ were not reported.
 - [next] The user tests it privately over the next few days. Still unreported: typing and scrolling lag,
   spectator, console while the window is up, list position on a busy vote, players without the plugin.
 
-## Close and MAP VOTE [passed in the test client 2026-12-05; hub trial next; not released]
+## Close and MAP VOTE [passed in the test client; released as 0.2.1 on 2026-12-05; hub trial next]
 
 Requested by the user, approved plan. Client only, no function hooks.
 
@@ -175,8 +175,9 @@ Requested by the user, approved plan. Client only, no function hooks.
 - Log: each reopen came with `stock vote window open` and `opened again by the player`; the search looked at 26 to
   119 widgets. Installed game files unchanged.
 - [todo] Not run with this build: a late join during a vote (that code did not change), a hub, a spectator.
-- [next] Release when the user asks (the 0.2.0 zip still has `Classic vote`; `release/README.txt` already describes
-  the new buttons).
+- [done] Released as 0.2.1 (user asked, 2026-12-05): `build/release/EnhancedMapVote-0.2.1.zip`, zip SHA256
+  `4C747890...9F91D`, DLL `59C3507F...FA23143` (the tested build; only the `.uplugin` version changed).
+- [next] Hub trial by the user.
 
 ### Requested changes
 
