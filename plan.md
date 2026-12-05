@@ -8,7 +8,8 @@ Status legend: **[done]** finished and verified, **[next]** the next step, **[to
 **Where we are (2026-12-05):** version 0.2.0 (chat column, player list, design pass) is published on the GitHub
 releases page (`EnhancedMapVote-0.2.0.zip`, DLL SHA256 `E7D3BC62...BBDA70A`). It passed in the test client and has
 not been tried on a hub. Versions use three numbers from 0.2.0 on; the first release is tagged `v0.1`.
-**Next step: hub trial (user).** Open request: thumbnails for nominated maps in thumbnail view.
+**Next step: hub trial (user).** A later build (one `Close` button, `MAP VOTE` reopens our window) passed in the
+test client and is not released. Open request: thumbnails for nominated maps in thumbnail view.
 
 ## Goal (from the user)
 
@@ -150,7 +151,7 @@ were not reported.
 - [next] The user tests it privately over the next few days. Still unreported: typing and scrolling lag,
   spectator, console while the window is up, list position on a busy vote, players without the plugin.
 
-## Close and MAP VOTE [built 2026-12-05; test client run next]
+## Close and MAP VOTE [passed in the test client 2026-12-05; hub trial next; not released]
 
 Requested by the user, approved plan. Client only, no function hooks.
 
@@ -166,9 +167,16 @@ Requested by the user, approved plan. Client only, no function hooks.
 - **Static checks:** builds; the only new imports are `FSlateApplication::GetInteractiveTopLevelWindows` and
   `SWidget::GetType`; `SMapVoteWindow` vtable 66 slots; the client's `FChildren` tables have the slot order of the
   mirror header. `ClientHideMapVote` is no longer resolved. DLL SHA256 `59C3507F...FA23143`.
-- [next] Test client run: no `Classic vote` button; `Close` leaves the stock window and the log says it is open;
-  close it, then `MAP VOTE`: both open, ours on top, several times; a vote from each window counts; the known-limit
-  case; a second vote and a late join are clean.
+- [done] Test client, two rounds (client `20261205-095826`, server `emv-close1`, DLL `59C3507F...FA23143`; receipts
+  `seq-emv-close-round1-` and `-round2-20261205-*`). User: no `Classic vote` button; `Close` leaves the stock window;
+  closing it and then `MAP VOTE` brings both back, repeated; the known-limit case behaves as described. Round 1:
+  voted from our window (DM-Focus), travelled there. Round 2: voted from the stock window (DM-Backspace), our window
+  showed the vote after reopening, travelled there.
+- Log: each reopen came with `stock vote window open` and `opened again by the player`; the search looked at 26 to
+  119 widgets. Installed game files unchanged.
+- [todo] Not run with this build: a late join during a vote (that code did not change), a hub, a spectator.
+- [next] Release when the user asks (the 0.2.0 zip still has `Classic vote`; `release/README.txt` already describes
+  the new buttons).
 
 ### Requested changes
 
