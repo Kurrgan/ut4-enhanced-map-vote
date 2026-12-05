@@ -14,7 +14,8 @@ each vote has the same weight. Players without the plugin continue to see the or
 - A chat column with the recent chat and a box to type in. In team games, a `Team` button sends a line to your team
   only.
 - Player names in the color of their team, or green in games without teams
-- A player list next to the chat. It adds `(admin)` to a server administrator and `(spec)` to a spectator.
+- A player list next to the chat, grouped by team in team games. It adds `(admin)` to a server administrator and
+  `(spec)` to a spectator.
 - A `Hide chat` button that hides the chat and the player list and gives the space to the maps. While chat is
   hidden, the button counts the new lines.
 - A `Classic vote` button that shows the original window

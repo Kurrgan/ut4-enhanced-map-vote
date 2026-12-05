@@ -62,6 +62,7 @@ namespace
 	const float PlayerTextWidth = 156.0f;  // room for a name and its tags inside the player box, beside a scroll bar
 	const float AdminTagWidth = 48.0f;
 	const float SpecTagWidth = 40.0f;
+	const FLinearColor HeadingText(0.3f, 0.3f, 0.36f, 1.0f);  // team headings in the player list
 	const int32 MaxChatInput = 384;  // UT's MAX_CHAT_TEXT_SIZE
 	const float MaxNameWidth = 170.0f;  // a longer name wraps, so the message keeps room
 }
@@ -85,7 +86,7 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 	FontRowSmall = Lato(false, 13);
 	FontChatName = Lato(true, 13);
 	FontTag = Lato(false, 11);
-	FontGroup = Lato(true, 12);
+	FontGroup = Lato(false, 10);
 	SAssignNew(MapBar, SScrollBar);
 	FontTile = Lato(true, 18);
 	FontStar = Lato(true, 24);
@@ -391,11 +392,24 @@ bool SMapVoteWindow::SetPlayers(const TArray<FPlayerRow>& Players)
 				++Count;
 			}
 			const bool bTeamHeading = !Players[i].bSpectator && Players[i].TeamNum != 255;
+			// quieter than the names: small grey text, then a faint rule that carries the team color
+			FLinearColor Rule = bTeamHeading ? FChatFeed::NameColor(Players[i].TeamNum) : Dim;
+			Rule.A = 0.35f;
 			PlayerScroll->AddSlot().Padding(FMargin(4.0f, i > 0 ? 10.0f : 0.0f, 4.0f, 2.0f))
 			[
-				SNew(STextBlock).Font(FontGroup)
-				.ColorAndOpacity(FSlateColor(bTeamHeading ? FChatFeed::NameColor(Players[i].TeamNum) : Dim))
-				.Text(FText::FromString(FString::Printf(TEXT("%s (%d)"), *Heading, Count)))
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(STextBlock).Font(FontGroup).ColorAndOpacity(FSlateColor(HeadingText))
+					.Text(FText::FromString(FString::Printf(TEXT("%s (%d)"), *Heading, Count)))
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(6.0f, 0.0f, 0.0f, 0.0f)
+				[
+					SNew(SBox).HeightOverride(1.0f)
+					[
+						SNew(SBorder).BorderImage(&ChatBrush).BorderBackgroundColor(FSlateColor(Rule)).Padding(0.0f)
+					]
+				]
 			];
 		}
 		Group = Heading;

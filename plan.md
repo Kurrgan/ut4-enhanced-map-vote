@@ -244,7 +244,10 @@ Approved plan (user, 2026-12-05). Read only: no game function is called and noth
   to fill the row). DLL SHA256 `6FDD2B54...D6C918`. Team Deathmatch, server `emv-design1`: user "looks very good",
   things line up, `Compact list` and `Hide chat` work. One nitpick: the team headings look too much like player names
   (next change). The `SPECTATORS` heading is not seen in game.
-- [next] Quieter team headings, then a hub trial by the user. New release zip when the user asks.
+- **Quieter team headings (2026-12-05):** small regular grey text followed by a faint rule in the team color. DLL
+  SHA256 `E7D3BC62...BBDA70A`, server `emv-quiet1`, client `20261205-010742`: user "this looks fantastic". Tripwire
+  clean, installed game files unchanged.
+- [next] Hub trial by the user. New release zip when the user asks (the zip still lacks the player list).
 
 ### Worth exploring later (user, 2026-12-05; not asked for yet)
 
