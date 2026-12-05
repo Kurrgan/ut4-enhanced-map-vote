@@ -97,13 +97,11 @@ namespace MapVoteGame
 	// sides (caller makes the copy, callee destroys it).
 	namespace
 	{
-		typedef void (*FClientHideMapVote)(UObject*);
 		typedef void (*FOpenMapVote)(UObject*, UObject*);
 		typedef void (*FRegisterVote)(UObject*, UObject*);
 		typedef void (*FAddViewportWidgetContent)(UObject*, TSharedRef<SWidget>, int32);
 		typedef void (*FRemoveViewportWidgetContent)(UObject*, TSharedRef<SWidget>);
 
-		FClientHideMapVote PClientHideMapVote = nullptr;
 		FOpenMapVote POpenMapVote = nullptr;
 		FRegisterVote PRegisterVote = nullptr;
 		FAddViewportWidgetContent PAddViewportWidgetContent = nullptr;
@@ -130,16 +128,15 @@ namespace MapVoteGame
 	{
 		const wchar_t* UT = L"UE4-UnrealTournament-Win64-Shipping.dll";
 		const wchar_t* Engine = L"UE4-Engine-Win64-Shipping.dll";
-		PClientHideMapVote = (FClientHideMapVote)Export(UT, "?ClientHideMapVote@AUTPlayerController@@UEAAXXZ");
 		POpenMapVote = (FOpenMapVote)Export(UT, "?OpenMapVote@UUTLocalPlayer@@UEAAXPEAVAUTGameState@@@Z");
 		PRegisterVote = (FRegisterVote)Export(UT, "?RegisterVote@AUTPlayerState@@UEAAXPEAVAUTReplicatedMapInfo@@@Z");
 		PAddViewportWidgetContent = (FAddViewportWidgetContent)Export(Engine,
 			"?AddViewportWidgetContent@UGameViewportClient@@UEAAXV?$TSharedRef@VSWidget@@$0A@@@H@Z");
 		PRemoveViewportWidgetContent = (FRemoveViewportWidgetContent)Export(Engine,
 			"?RemoveViewportWidgetContent@UGameViewportClient@@UEAAXV?$TSharedRef@VSWidget@@$0A@@@@Z");
-		const bool bOk = PClientHideMapVote && POpenMapVote && PRegisterVote && PAddViewportWidgetContent && PRemoveViewportWidgetContent;
-		UE_LOG(LogEnhancedMapVote, Log, TEXT("exports %s (hide %d, open %d, vote %d, add %d, remove %d)"), bOk ? TEXT("ok") : TEXT("MISSING"),
-			PClientHideMapVote != nullptr, POpenMapVote != nullptr, PRegisterVote != nullptr,
+		const bool bOk = POpenMapVote && PRegisterVote && PAddViewportWidgetContent && PRemoveViewportWidgetContent;
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("exports %s (open %d, vote %d, add %d, remove %d)"), bOk ? TEXT("ok") : TEXT("MISSING"),
+			POpenMapVote != nullptr, PRegisterVote != nullptr,
 			PAddViewportWidgetContent != nullptr, PRemoveViewportWidgetContent != nullptr);
 		return bOk;
 	}
@@ -193,7 +190,6 @@ namespace MapVoteGame
 		return true;
 	}
 
-	void ClientHideMapVote(UObject* PlayerController) { PClientHideMapVote(PlayerController); }
 	void OpenMapVote(UObject* LocalPlayer, UObject* GameState) { POpenMapVote(LocalPlayer, GameState); }
 	void RegisterVote(UObject* PlayerState, UObject* MapInfo) { PRegisterVote(PlayerState, MapInfo); }
 	void AddViewportWidgetContent(UObject* Viewport, TSharedRef<SWidget> Widget, int32 ZOrder) { PAddViewportWidgetContent(Viewport, Widget, ZOrder); }

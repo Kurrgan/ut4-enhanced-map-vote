@@ -15,8 +15,8 @@ A replacement for the end-of-match map vote window in Unreal Tournament 4.
     without teams. "Hide chat" gives the space to the maps and counts new lines.
   * A player list next to the chat, grouped by team in team games, with (admin) and
     (spec) marks. It hides with the chat.
-  * "Classic vote" shows the normal window. "Close" closes the vote window; open it
-    again from the game menu with MAP VOTE (you then get the normal window).
+  * "Close" shows the normal window instead. To get this window back, close the
+    normal one too, then use MAP VOTE in the game menu.
 
 If you send chat lines too quickly, the game drops them without a message (the normal
 chat does the same). Wait a few seconds. A line starting with "/" is sent as chat, not

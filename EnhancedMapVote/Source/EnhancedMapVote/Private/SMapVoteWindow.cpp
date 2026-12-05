@@ -70,7 +70,6 @@ namespace
 void SMapVoteWindow::Construct(const FArguments& InArgs)
 {
 	OnVote = InArgs._OnVote;
-	OnClassic = InArgs._OnClassic;
 	OnClose = InArgs._OnClose;
 	OnChat = InArgs._OnChat;
 
@@ -207,14 +206,7 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 						[
 							SAssignNew(MyVoteText, STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Dim))
 						]
-						+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
-						[
-							SNew(SButton).ContentPadding(FMargin(14.0f, 6.0f)).OnClicked(this, &SMapVoteWindow::OnClassicClicked)
-							[
-								SNew(STextBlock).Font(FontRowSmall).Text(FText::FromString(TEXT("Classic vote")))
-							]
-						]
-						+ SHorizontalBox::Slot().AutoWidth()
+						+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)
 						[
 							SNew(SButton).ContentPadding(FMargin(14.0f, 6.0f)).OnClicked(this, &SMapVoteWindow::OnCloseClicked)
 							[
@@ -316,7 +308,7 @@ TSharedRef<SWidget> SMapVoteWindow::MakeTypingRow()
 			+ SVerticalBox::Slot().AutoHeight()
 			[
 				SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Gold)).AutoWrapText(true)
-				.Text(FText::FromString(TEXT("Chat unavailable. Use Classic vote to chat.")))
+				.Text(FText::FromString(TEXT("Chat unavailable. Close this window to chat from the classic one.")))
 				.Visibility(this, &SMapVoteWindow::ChatUnavailableVisibility)
 			]
 			+ SVerticalBox::Slot().FillHeight(1.0f)
@@ -823,12 +815,6 @@ FReply SMapVoteWindow::OnToggleView()
 FReply SMapVoteWindow::OnEntryClicked(FString Package)
 {
 	OnVote.ExecuteIfBound(Package);
-	return FReply::Handled();
-}
-
-FReply SMapVoteWindow::OnClassicClicked()
-{
-	OnClassic.ExecuteIfBound();
 	return FReply::Handled();
 }
 

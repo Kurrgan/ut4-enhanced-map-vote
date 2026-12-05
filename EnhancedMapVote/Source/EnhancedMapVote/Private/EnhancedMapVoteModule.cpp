@@ -2,8 +2,8 @@
 //
 // During a stock map vote the stock dialog stays open underneath (it keeps UT's UI input mode and mouse cursor);
 // our window is laid over it in the game viewport. Votes are the stock RegisterVote, so they count exactly like
-// votes cast in the stock window, and players without the plugin are unaffected. Classic removes our layer and
-// shows the stock window; Close removes both.
+// votes cast in the stock window, and players without the plugin are unaffected. Close removes our layer and leaves
+// the stock window; when the player opens the stock window again (MAP VOTE in the menu), ours comes back over it.
 
 #include "CoreMinimal.h"
 #include "Modules/ModuleManager.h"
@@ -12,6 +12,7 @@
 #include "SMapVoteWindow.h"
 #include "ChatFeed.h"
 #include "PlayerList.h"
+#include "StockDialog.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogEnhancedMapVote, Log, All);
 DEFINE_LOG_CATEGORY(LogEnhancedMapVote);
@@ -96,7 +97,7 @@ public:
 	}
 
 private:
-	enum class EPending { None, Classic, Close };
+	enum class EPending { None, Close };
 
 	bool Tick(float DeltaTime)
 	{
@@ -141,18 +142,19 @@ private:
 		UObject* Controller = ReadObject(LocalPlayer, TEXT("PlayerController"));
 		UObject* PlayerState = ReadObject(Controller, TEXT("PlayerState"));
 
-		if (Pending != EPending::None)
+		if (Pending == EPending::Close)
 		{
-			const EPending Action = Pending;
 			Pending = EPending::None;
 			CloseWindow();
 			bDismissed = true;
-			if (Action == EPending::Close && Controller)
-			{
-				ClientHideMapVote(Controller);  // runs locally: closes the stock window too
-			}
-			UE_LOG(LogEnhancedMapVote, Log, TEXT("%s"), Action == EPending::Close ? TEXT("closed by the player") : TEXT("classic vote window chosen"));
+			bStockWasOpen = true;  // so only a window that goes away and comes back reopens ours
+			bStockLogged = false;
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("closed by the player (the stock window stays)"));
 			return true;
+		}
+		if (bDismissed)
+		{
+			WatchStockWindow();
 		}
 
 		const TArray<UObject*> List = ReadObjectArray(GameState, TEXT("MapVoteList"));
@@ -195,6 +197,25 @@ private:
 			}
 		}
 		return true;
+	}
+
+	// While ours is closed: the stock window going from absent to present means the player asked for the vote again.
+	// If the search never finds it, ours simply stays closed.
+	void WatchStockWindow()
+	{
+		int32 Searched = 0;
+		const bool bOpen = StockDialog::IsMapVoteOpen(Searched);
+		if (!bStockLogged || bOpen != bStockWasOpen)
+		{
+			bStockLogged = true;
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("stock vote window %s (%d widgets searched)"), bOpen ? TEXT("open") : TEXT("not open"), Searched);
+		}
+		if (bOpen && !bStockWasOpen)
+		{
+			bDismissed = false;
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("stock vote window opened again by the player"));
+		}
+		bStockWasOpen = bOpen;
 	}
 
 	bool IsSpectator(UObject* PlayerState)
@@ -250,7 +271,6 @@ private:
 		}
 		SAssignNew(Window, SMapVoteWindow)
 			.OnVote(FOnMapVoteChosen::CreateRaw(this, &FEnhancedMapVoteModule::OnVote))
-			.OnClassic(FSimpleDelegate::CreateRaw(this, &FEnhancedMapVoteModule::OnClassic))
 			.OnClose(FSimpleDelegate::CreateRaw(this, &FEnhancedMapVoteModule::OnClose))
 			.OnChat(FOnMapVoteChat::CreateRaw(this, &FEnhancedMapVoteModule::OnChat));
 		Window->SetChatHistory(Chat.GetLines());
@@ -292,7 +312,6 @@ private:
 		UE_LOG(LogEnhancedMapVote, Warning, TEXT("vote for %s not cast: map no longer in the list"), *Package);
 	}
 
-	void OnClassic() { Pending = EPending::Classic; }
 	void OnClose() { Pending = EPending::Close; }
 
 	FDelegateHandle TickHandle;
@@ -307,6 +326,8 @@ private:
 	bool bStructsChecked = false;
 	bool bStructsOk = false;
 	bool bDismissed = false;
+	bool bStockWasOpen = false;  // the two stock flags matter only while bDismissed
+	bool bStockLogged = false;
 };
 
 IMPLEMENT_MODULE(FEnhancedMapVoteModule, EnhancedMapVote)

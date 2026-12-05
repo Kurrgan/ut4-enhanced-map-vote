@@ -35,7 +35,6 @@ namespace MapVoteGame
 
 	// The game's exported functions. ResolveExports() must succeed before any of these is called.
 	bool ResolveExports();
-	void ClientHideMapVote(UObject* PlayerController);
 	void OpenMapVote(UObject* LocalPlayer, UObject* GameState);
 	void RegisterVote(UObject* PlayerState, UObject* MapInfo);
 	void AddViewportWidgetContent(UObject* GameViewportClient, TSharedRef<SWidget> Widget, int32 ZOrder);

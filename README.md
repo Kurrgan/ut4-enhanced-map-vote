@@ -18,8 +18,8 @@ each vote has the same weight. Players without the plugin continue to see the or
   `(spec)` to a spectator.
 - A `Hide chat` button that hides the chat and the player list and gives the space to the maps. While chat is
   hidden, the button counts the new lines.
-- A `Classic vote` button that shows the original window
-- A `Close` button that closes the vote window
+- A `Close` button that shows the original window instead
+- The `MAP VOTE` button in the game menu brings the plugin window back, over the original one
 
 The plugin saves your view and your starred maps in the `[EnhancedMapVote]` section of this file:
 `Documents\UnrealTournament\Saved\Config\Mod.ini`.
@@ -29,7 +29,8 @@ The plugin saves your view and your starred maps in the `[EnhancedMapVote]` sect
 - The game silently drops a chat line that you send too soon after other lines. The original chat box does the same.
   Wait a few seconds and send the line again.
 - The chat column sends a line that starts with `/` as chat. It does not run it as a command.
-- After you click `Classic vote` or `Close`, the plugin window stays hidden until the next map vote.
+- After you click `Close`, close the original window too before you click `MAP VOTE`. While the original window is
+  still open, the button does nothing new, so the plugin window does not come back.
 - The plugin works only with Windows 64-bit and game build 3525360.
 
 ## Install

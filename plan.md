@@ -18,7 +18,7 @@ paks, so most thumbnails are black, and finding one map among many is slow. The 
 1. a **fuzzy search** box that narrows the list as you type;
 2. the **nominated maps** (maps with votes) and their live counts at the top;
 3. a **toggle** between a compact text list (the default, user's choice) and a thumbnail grid;
-4. a **Classic vote** button that shows the stock window instead (user's choice).
+4. a way back to the stock window: **Close** (user, 2026-12-05; it replaces the earlier `Classic vote` button).
 
 **Hard rule:** it must not conflict with players who don't have the plugin, and every vote counts the same.
 The official Epic UT source is not available (user, 2026-12-03); we build against the public mirror, corrected
@@ -31,9 +31,8 @@ against the shipped client.
   players without the plugin keep the stock window and see the same counts.
 - **Over the stock window, not instead of it:** during `MapVoteHappening` the stock dialog stays open underneath (it
   keeps UT's UI input mode and mouse cursor). Our window is an engine Slate widget added to the game viewport above
-  it (`UGameViewportClient::AddViewportWidgetContent`, z-order 250; UT dialogs use 200). Classic removes our layer;
-  Close removes ours and calls `ClientHideMapVote` for the stock one. Our layer is removed when the match state
-  changes (travel).
+  it (`UGameViewportClient::AddViewportWidgetContent`, z-order 250; UT dialogs use 200). Close removes our layer and leaves
+  the stock window (see "Close and MAP VOTE" below). Our layer is removed when the match state changes (travel).
 - **No game headers:**
   - UT and Engine objects are read through CoreUObject reflection (`UTLocalPlayer.PlayerController`,
     `PlayerState`, `ViewportClient`, `UTGameState.MatchState/MapVoteList/MapVoteListCount/VoteTimer`, map info
@@ -150,6 +149,26 @@ were not reported.
   maps without a screenshot.
 - [next] The user tests it privately over the next few days. Still unreported: typing and scrolling lag,
   spectator, console while the window is up, list position on a busy vote, players without the plugin.
+
+## Close and MAP VOTE [built 2026-12-05; test client run next]
+
+Requested by the user, approved plan. Client only, no function hooks.
+
+- **One button:** `Classic vote` is gone. `Close` now does what it did: our window goes, the stock window stays.
+- **Stock `MAP VOTE` button** (game menu during the vote): it opens the stock window as before, and ours comes back
+  over it.
+- **How we notice:** the button only calls `UUTLocalPlayer::OpenMapVote`, and the dialog is held in a member that
+  reflection cannot see. While ours is closed, the 4 Hz tick searches the Slate widget tree for a widget of type
+  `SUTMapVoteDialog` (`StockDialog.cpp`; level by level, at most 5000 widgets). The step from absent to present
+  reopens ours. If the search never finds it, ours stays closed and everything else is stock.
+- **Known limit:** `MAP VOTE` while the stock window is still open does nothing in stock code, so there is nothing to
+  notice. The player closes the stock window first.
+- **Static checks:** builds; the only new imports are `FSlateApplication::GetInteractiveTopLevelWindows` and
+  `SWidget::GetType`; `SMapVoteWindow` vtable 66 slots; the client's `FChildren` tables have the slot order of the
+  mirror header. `ClientHideMapVote` is no longer resolved. DLL SHA256 `59C3507F...FA23143`.
+- [next] Test client run: no `Classic vote` button; `Close` leaves the stock window and the log says it is open;
+  close it, then `MAP VOTE`: both open, ours on top, several times; a vote from each window counts; the known-limit
+  case; a second vote and a late join are clean.
 
 ### Requested changes
 

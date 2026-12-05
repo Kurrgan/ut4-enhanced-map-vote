@@ -1,5 +1,5 @@
 // The EnhancedMapVote window (full screen): search, nominated maps on top, compact columns or thumbnails, starred
-// maps first, a chat column on the right, Classic and Close.
+// maps first, a chat column on the right, and Close.
 // Pure engine Slate (no UT Slate classes). It knows nothing about the game: the module feeds it entries and chat
 // lines and handles the actions it reports.
 #pragma once
@@ -43,7 +43,6 @@ class SMapVoteWindow : public SCompoundWidget
 public:
 	SLATE_BEGIN_ARGS(SMapVoteWindow) {}
 		SLATE_EVENT(FOnMapVoteChosen, OnVote)
-		SLATE_EVENT(FSimpleDelegate, OnClassic)
 		SLATE_EVENT(FSimpleDelegate, OnClose)
 		SLATE_EVENT(FOnMapVoteChat, OnChat)
 	SLATE_END_ARGS()
@@ -88,7 +87,6 @@ private:
 	void OnSearchChanged(const FText& Text);
 	FReply OnToggleView();
 	FReply OnEntryClicked(FString Package);
-	FReply OnClassicClicked();
 	FReply OnCloseClicked();
 	TSharedRef<SWidget> MakeChatColumn();
 	TSharedRef<SWidget> MakeChatPanel();
@@ -112,7 +110,6 @@ private:
 	FText CountText() const;
 
 	FOnMapVoteChosen OnVote;
-	FSimpleDelegate OnClassic;
 	FSimpleDelegate OnClose;
 	FOnMapVoteChat OnChat;
 
