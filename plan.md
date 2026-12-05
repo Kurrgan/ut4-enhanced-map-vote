@@ -238,7 +238,13 @@ Approved plan (user, 2026-12-05). Read only: no game function is called and noth
 - **Not verified:** `(spec)` in game (bots cannot spectate; covered by the self-test and the field check), joins
   and leaves of human players, a spectator or admin who is another player, a full server (list scrolling, long
   names). `Classic vote` and `Close` were not clicked in this session (that code did not change).
-- [next] Hub trial by the user. New release zip when the user asks.
+- **Design pass (2026-12-05, user: the player box did not line up with the chat box).** Chosen by the user: one typing
+  row under both boxes; team headings; smaller grey `(admin)` / `(spec)`; darker boxes with a thin edge; the whole
+  window aligned (titles on the search row's line, the map list's scroll bar in its own gutter, thumbnails stretched
+  to fill the row). DLL SHA256 `6FDD2B54...D6C918`. Team Deathmatch, server `emv-design1`: user "looks very good",
+  things line up, `Compact list` and `Hide chat` work. One nitpick: the team headings look too much like player names
+  (next change). The `SPECTATORS` heading is not seen in game.
+- [next] Quieter team headings, then a hub trial by the user. New release zip when the user asks.
 
 ### Worth exploring later (user, 2026-12-05; not asked for yet)
 

@@ -48,18 +48,34 @@ namespace PlayerList
 		});
 	}
 
-	FString Label(const FPlayerRow& Row)
+	FString Tags(const FPlayerRow& Row)
 	{
-		FString Out = Row.Name;
-		if (Row.bAdmin)
-		{
-			Out += TEXT(" (admin)");
-		}
+		FString Out = Row.bAdmin ? TEXT("(admin)") : TEXT("");
 		if (Row.bSpectator)
 		{
-			Out += TEXT(" (spec)");
+			Out += Out.IsEmpty() ? TEXT("(spec)") : TEXT(" (spec)");
 		}
 		return Out;
+	}
+
+	FString Heading(const FPlayerRow& Row, bool bTeamGame)
+	{
+		if (Row.bSpectator)
+		{
+			return TEXT("SPECTATORS");
+		}
+		if (!bTeamGame)
+		{
+			return FString();
+		}
+		switch (Row.TeamNum)
+		{
+		case 0: return TEXT("RED");
+		case 1: return TEXT("BLUE");
+		case 2: return TEXT("GREEN");  // UT's team order
+		case 3: return TEXT("GOLD");
+		default: return TEXT("NO TEAM");
+		}
 	}
 
 	void CheckFields()
@@ -101,10 +117,15 @@ namespace PlayerList
 			Row.bSpectator = bSpectator;
 			return Row;
 		};
-		const bool bLabels = Label(Make(TEXT("Bob"), 255, false, false)) == TEXT("Bob")
-			&& Label(Make(TEXT("Bob"), 255, true, false)) == TEXT("Bob (admin)")
-			&& Label(Make(TEXT("Bob"), 255, false, true)) == TEXT("Bob (spec)")
-			&& Label(Make(TEXT("Bob"), 255, true, true)) == TEXT("Bob (admin) (spec)");
+		const bool bTags = Tags(Make(TEXT("Bob"), 255, false, false)) == TEXT("")
+			&& Tags(Make(TEXT("Bob"), 255, true, false)) == TEXT("(admin)")
+			&& Tags(Make(TEXT("Bob"), 255, false, true)) == TEXT("(spec)")
+			&& Tags(Make(TEXT("Bob"), 255, true, true)) == TEXT("(admin) (spec)");
+		const bool bHeadings = Heading(Make(TEXT("Bob"), 0, false, false), true) == TEXT("RED")
+			&& Heading(Make(TEXT("Bob"), 1, false, false), true) == TEXT("BLUE")
+			&& Heading(Make(TEXT("Bob"), 255, false, false), true) == TEXT("NO TEAM")
+			&& Heading(Make(TEXT("Bob"), 255, false, false), false) == TEXT("")
+			&& Heading(Make(TEXT("Bob"), 255, false, true), false) == TEXT("SPECTATORS");
 
 		TArray<FPlayerRow> Rows;
 		Rows.Add(Make(TEXT("Abe"), 255, false, true));
@@ -119,8 +140,8 @@ namespace PlayerList
 			Order += Row.Name + TEXT(" ");
 		}
 		const bool bOrder = Order.TrimTrailing() == TEXT("Bob zed Amy Cat Abe");
-		UE_LOG(LogEnhancedMapVote, Log, TEXT("player list self-test: labels %s, order %s; bots %s"),
-			bLabels ? TEXT("passed") : TEXT("FAILED"), bOrder ? TEXT("passed") : TEXT("FAILED"),
-			bShowBotsInPlayerList ? TEXT("shown") : TEXT("hidden"));
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("player list self-test: tags %s, headings %s, order %s; bots %s"),
+			bTags ? TEXT("passed") : TEXT("FAILED"), bHeadings ? TEXT("passed") : TEXT("FAILED"),
+			bOrder ? TEXT("passed") : TEXT("FAILED"), bShowBotsInPlayerList ? TEXT("shown") : TEXT("hidden"));
 	}
 }

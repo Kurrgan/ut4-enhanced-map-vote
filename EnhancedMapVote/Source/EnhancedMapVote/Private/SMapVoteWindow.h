@@ -93,6 +93,9 @@ private:
 	TSharedRef<SWidget> MakeChatColumn();
 	TSharedRef<SWidget> MakeChatPanel();
 	TSharedRef<SWidget> MakePlayerPanel();
+	TSharedRef<SWidget> MakeSidePanel(TSharedRef<STextBlock> Title, TSharedRef<SWidget> Content);
+	TSharedRef<SWidget> MakeTypingRow();
+	TSharedRef<SWidget> MakePlayerRow(const FPlayerRow& Player);
 	void AppendChatWidget(const FChatLine& Line);
 	void UpdateChatToggle();
 	FReply OnToggleChat();
@@ -135,6 +138,8 @@ private:
 	FVector2D PixelSize = FVector2D(1920.0f, 1080.0f);  // our size on screen, from the last tick
 	int32 Columns = 3;       // compact list
 	float RowWidth = 600.0f; // compact list, in slate units
+	float TileWidth = 266.0f; // thumbnails
+	TSharedPtr<SScrollBar> MapBar;
 	int32 ShownCount = 0;
 
 	TSharedPtr<STextBlock> TimerText;
@@ -153,7 +158,7 @@ private:
 	TMap<FString, TSharedPtr<FSlateBrush>> ShotBrushes;
 	TArray<UObject*> RootedTextures;
 
-	FSlateFontInfo FontTitle, FontTimer, FontLabel, FontRow, FontRowSmall, FontTile, FontStar, FontChatName;
+	FSlateFontInfo FontTitle, FontTimer, FontLabel, FontRow, FontRowSmall, FontTile, FontStar, FontChatName, FontTag, FontGroup;
 	FString LastListSignature;
 	FString LastNominatedSignature;
 };

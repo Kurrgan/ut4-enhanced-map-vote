@@ -37,16 +37,31 @@ namespace
 	const FLinearColor MineTint(0.25f, 0.55f, 0.25f, 1.0f);
 	const FLinearColor RowTint(0.18f, 0.18f, 0.22f, 1.0f);
 
+	const FLinearColor BoxFill(0.022f, 0.022f, 0.032f, 1.0f);  // chat and player boxes: darker than the panel
+	const FLinearColor BoxEdge(0.12f, 0.12f, 0.16f, 1.0f);
+
 	// layout in slate units (before the scale)
 	const float PanelPadX = 24.0f;
-	const float ScrollBarWidth = 20.0f;
+	// The map list's scroll bar sits in a gutter outside the content. Every other part keeps the same distance from the
+	// panel's right side, so search row, maps, timer and footer buttons end on one line.
+	const float Gutter = 20.0f;
 	const float MinRowWidth = 520.0f;
 	const float ColumnGap = 8.0f;
-	const float ChatWidth = 440.0f;  // the chat column, including the gap to the maps
-	const float ChatGap = 16.0f;
+	const float TileMinWidth = 266.0f;  // thumbnails stretch from here to fill the row
+	const float TileChrome = 10.0f;     // button border around a tile's picture
+	const float TileCaption = 26.0f;
+	const float TileAspect = 132.0f / 256.0f;
+	const float HeadRowHeight = 36.0f;  // the search row and the CHAT and PLAYERS titles share this line
+	const float HeadRowGap = 12.0f;
+	const float SideGap = 4.0f;         // after the gutter, before the chat
+	const float ChatPanelWidth = 424.0f;
 	const float PlayerListWidth = 200.0f;  // right of the chat, shown and hidden with it
 	const float PlayerListGap = 12.0f;
-	const float SideWidth = ChatWidth + PlayerListGap + PlayerListWidth;
+	const float SideWidth = SideGap + ChatPanelWidth + PlayerListGap + PlayerListWidth + Gutter;
+	const float TypingRowHeight = 32.0f;
+	const float PlayerTextWidth = 156.0f;  // room for a name and its tags inside the player box, beside a scroll bar
+	const float AdminTagWidth = 48.0f;
+	const float SpecTagWidth = 40.0f;
 	const int32 MaxChatInput = 384;  // UT's MAX_CHAT_TEXT_SIZE
 	const float MaxNameWidth = 170.0f;  // a longer name wraps, so the message keeps room
 }
@@ -69,6 +84,9 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 	FontRow = Lato(false, 19);
 	FontRowSmall = Lato(false, 13);
 	FontChatName = Lato(true, 13);
+	FontTag = Lato(false, 11);
+	FontGroup = Lato(true, 12);
+	SAssignNew(MapBar, SScrollBar);
 	FontTile = Lato(true, 18);
 	FontStar = Lato(true, 24);
 
@@ -80,11 +98,11 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 			[
 				SNew(SBorder)
 				.BorderImage(&PanelBrush)
-				.Padding(FMargin(PanelPadX, 18.0f))
+				.Padding(FMargin(PanelPadX, 18.0f, PanelPadX - Gutter, 18.0f))
 				[
 					SNew(SVerticalBox)
 					// header: title, phase, countdown
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, Gutter, 10)
 					[
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
@@ -100,7 +118,7 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 							SAssignNew(TimerText, STextBlock).Font(FontTimer).ColorAndOpacity(FSlateColor(Gold))
 						]
 					]
-					// maps on the left, chat on the right
+					// maps on the left, chat and players on the right
 					+ SVerticalBox::Slot().FillHeight(1.0f)
 					[
 						SNew(SHorizontalBox)
@@ -108,57 +126,71 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 						[
 							SNew(SVerticalBox)
 							// search row: box, count, view toggle, chat toggle
-							+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)
+							+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, Gutter, HeadRowGap)
 							[
-								SNew(SHorizontalBox)
-								+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+								SNew(SBox).HeightOverride(HeadRowHeight)
 								[
-									SAssignNew(SearchBox, SEditableTextBox)
-									.Font(FontRow)
-									.HintText(FText::FromString(TEXT("Search maps (try part of a name, e.g. fce)")))
-									.OnTextChanged(this, &SMapVoteWindow::OnSearchChanged)
-								]
-								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(14, 0)
-								[
-									SAssignNew(CountLabel, STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Dim))
-								]
-								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-								[
-									SNew(SButton)
-									.ContentPadding(FMargin(12.0f, 4.0f))
-									.OnClicked(this, &SMapVoteWindow::OnToggleView)
+									SNew(SHorizontalBox)
+									+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 									[
-										SAssignNew(ToggleLabel, STextBlock).Font(FontRowSmall)
-											.Text(FText::FromString(Settings.bThumbnails ? TEXT("Compact list") : TEXT("Thumbnails")))
+										SAssignNew(SearchBox, SEditableTextBox)
+										.Font(FontRow)
+										.HintText(FText::FromString(TEXT("Search maps (try part of a name, e.g. fce)")))
+										.OnTextChanged(this, &SMapVoteWindow::OnSearchChanged)
 									]
-								]
-								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 0, 0)
-								[
-									SNew(SButton)
-									.ContentPadding(FMargin(12.0f, 4.0f))
-									.OnClicked(this, &SMapVoteWindow::OnToggleChat)
+									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(14, 0)
 									[
-										SAssignNew(ChatToggleLabel, STextBlock).Font(FontRowSmall)
+										SAssignNew(CountLabel, STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Dim))
+									]
+									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+									[
+										SNew(SButton)
+										.ContentPadding(FMargin(12.0f, 4.0f))
+										.OnClicked(this, &SMapVoteWindow::OnToggleView)
+										[
+											SAssignNew(ToggleLabel, STextBlock).Font(FontRowSmall)
+												.Text(FText::FromString(Settings.bThumbnails ? TEXT("Compact list") : TEXT("Thumbnails")))
+										]
+									]
+									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 0, 0)
+									[
+										SNew(SButton)
+										.ContentPadding(FMargin(12.0f, 4.0f))
+										.OnClicked(this, &SMapVoteWindow::OnToggleChat)
+										[
+											SAssignNew(ChatToggleLabel, STextBlock).Font(FontRowSmall)
+										]
 									]
 								]
 							]
 							// nominated maps
-							+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+							+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, Gutter, 4)
 							[
 								SNew(STextBlock).Text(FText::FromString(TEXT("NOMINATED"))).Font(FontLabel).ColorAndOpacity(FSlateColor(Dim))
 							]
-							+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)
+							+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, Gutter, 12)
 							[
 								SAssignNew(NominatedBox, SWrapBox).UseAllottedWidth(true).InnerSlotPadding(FVector2D(8.0f, 6.0f))
 							]
 							// all maps
-							+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+							+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, Gutter, 4)
 							[
 								SNew(STextBlock).Text(FText::FromString(TEXT("ALL MAPS"))).Font(FontLabel).ColorAndOpacity(FSlateColor(Dim))
 							]
 							+ SVerticalBox::Slot().FillHeight(1.0f)
 							[
-								SAssignNew(Scroll, SScrollBox)
+								SNew(SHorizontalBox)
+								+ SHorizontalBox::Slot().FillWidth(1.0f)
+								[
+									SAssignNew(Scroll, SScrollBox).ExternalScrollbar(MapBar)
+								]
+								+ SHorizontalBox::Slot().AutoWidth()
+								[
+									SNew(SBox).WidthOverride(Gutter).HAlign(HAlign_Center)
+									[
+										MapBar.ToSharedRef()
+									]
+								]
 							]
 						]
 						+ SHorizontalBox::Slot().AutoWidth()
@@ -167,7 +199,7 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 						]
 					]
 					// footer
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, Gutter, 0)
 					[
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
@@ -202,38 +234,122 @@ TSharedRef<SWidget> SMapVoteWindow::MakeChatColumn()
 {
 	return SAssignNew(ChatColumn, SBox)
 		.WidthOverride(SideWidth)
-		.Padding(FMargin(ChatGap, 0.0f, 0.0f, 0.0f))
+		.Padding(FMargin(SideGap, 0.0f, Gutter, 0.0f))
 		.Visibility(Settings.bShowChat ? EVisibility::Visible : EVisibility::Collapsed)
 		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.0f)
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().FillHeight(1.0f)
 			[
-				MakeChatPanel()
-			]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(PlayerListGap, 0.0f, 0.0f, 0.0f)
-			[
-				SNew(SBox).WidthOverride(PlayerListWidth)
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.0f)
 				[
-					MakePlayerPanel()
+					MakeChatPanel()
+				]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(PlayerListGap, 0.0f, 0.0f, 0.0f)
+				[
+					SNew(SBox).WidthOverride(PlayerListWidth)
+					[
+						MakePlayerPanel()
+					]
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
+			[
+				MakeTypingRow()
+			]
+		];
+}
+
+// A title on the search row's line, and under it a dark box with a thin edge.
+TSharedRef<SWidget> SMapVoteWindow::MakeSidePanel(TSharedRef<STextBlock> Title, TSharedRef<SWidget> Content)
+{
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, HeadRowGap)
+		[
+			SNew(SBox).HeightOverride(HeadRowHeight).VAlign(VAlign_Center)
+			[
+				Title
+			]
+		]
+		+ SVerticalBox::Slot().FillHeight(1.0f)
+		[
+			SNew(SBorder).BorderImage(&ChatBrush).BorderBackgroundColor(FSlateColor(BoxEdge)).Padding(1.0f)
+			[
+				SNew(SBorder).BorderImage(&ChatBrush).BorderBackgroundColor(FSlateColor(BoxFill)).Padding(8.0f)
+				[
+					Content
 				]
 			]
 		];
 }
 
+TSharedRef<SWidget> SMapVoteWindow::MakeChatPanel()
+{
+	SAssignNew(ChatBar, SScrollBar);
+	return MakeSidePanel(
+		SNew(STextBlock).Text(FText::FromString(TEXT("CHAT"))).Font(FontLabel).ColorAndOpacity(FSlateColor(Dim)),
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.0f)
+		[
+			SAssignNew(ChatScroll, SScrollBox).ExternalScrollbar(ChatBar)
+		]
+		+ SHorizontalBox::Slot().AutoWidth()
+		[
+			ChatBar.ToSharedRef()
+		]);
+}
+
 TSharedRef<SWidget> SMapVoteWindow::MakePlayerPanel()
 {
-	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+	TSharedRef<STextBlock> Title = SAssignNew(PlayerCountLabel, STextBlock).Text(FText::FromString(TEXT("PLAYERS")))
+		.Font(FontLabel).ColorAndOpacity(FSlateColor(Dim));
+	return MakeSidePanel(Title, SAssignNew(PlayerScroll, SScrollBox));
+}
+
+// All, Team and the text field in one row under both boxes; a notice takes its place when chat is unavailable.
+TSharedRef<SWidget> SMapVoteWindow::MakeTypingRow()
+{
+	return SNew(SBox).HeightOverride(TypingRowHeight)
 		[
-			SAssignNew(PlayerCountLabel, STextBlock).Text(FText::FromString(TEXT("PLAYERS"))).Font(FontLabel)
-			.ColorAndOpacity(FSlateColor(Dim))
-		]
-		+ SVerticalBox::Slot().FillHeight(1.0f)
-		[
-			SNew(SBorder).BorderImage(&ChatBrush).BorderBackgroundColor(FSlateColor(FLinearColor(0.09f, 0.09f, 0.12f, 1.0f)))
-			.Padding(8.0f)
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SAssignNew(PlayerScroll, SScrollBox)
+				SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Gold)).AutoWrapText(true)
+				.Text(FText::FromString(TEXT("Chat unavailable. Use Classic vote to chat.")))
+				.Visibility(this, &SMapVoteWindow::ChatUnavailableVisibility)
+			]
+			+ SVerticalBox::Slot().FillHeight(1.0f)
+			[
+				SNew(SHorizontalBox)
+				.Visibility(this, &SMapVoteWindow::ChatInputVisibility)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
+				[
+					SNew(SButton).ContentPadding(FMargin(12.0f, 0.0f)).VAlign(VAlign_Center)
+					.ButtonColorAndOpacity(this, &SMapVoteWindow::ChatModeColor, false)
+					.OnClicked(this, &SMapVoteWindow::OnChatMode, false)
+					[
+						SNew(STextBlock).Font(FontRowSmall).Text(FText::FromString(TEXT("All")))
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
+				[
+					SNew(SButton).ContentPadding(FMargin(12.0f, 0.0f)).VAlign(VAlign_Center)
+					.Visibility(this, &SMapVoteWindow::TeamButtonVisibility)
+					.ButtonColorAndOpacity(this, &SMapVoteWindow::ChatModeColor, true)
+					.OnClicked(this, &SMapVoteWindow::OnChatMode, true)
+					[
+						SNew(STextBlock).Font(FontRowSmall).Text(FText::FromString(TEXT("Team")))
+					]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+				[
+					SAssignNew(ChatInput, SEditableTextBox)
+					.Font(FontRowSmall)
+					.HintText(FText::FromString(TEXT("Say something, then press Enter")))
+					.ClearKeyboardFocusOnCommit(false)
+					.OnTextChanged(this, &SMapVoteWindow::OnChatTextChanged)
+					.OnTextCommitted(this, &SMapVoteWindow::OnChatCommitted)
+				]
 			]
 		];
 }
@@ -241,7 +357,7 @@ TSharedRef<SWidget> SMapVoteWindow::MakePlayerPanel()
 bool SMapVoteWindow::SetPlayers(const TArray<FPlayerRow>& Players)
 {
 	// the count leads, so an empty list still differs from "nothing drawn yet"
-	FString Signature = FString::FromInt(Players.Num());
+	FString Signature = FString::Printf(TEXT("%d %d"), Players.Num(), bTeamGame ? 1 : 0);
 	for (const FPlayerRow& P : Players)
 	{
 		Signature += FString::Printf(TEXT("\n%d%d%d%d%d %s"), (int32)P.TeamNum, P.bAdmin ? 1 : 0, P.bSpectator ? 1 : 0,
@@ -262,91 +378,58 @@ bool SMapVoteWindow::SetPlayers(const TArray<FPlayerRow>& Players)
 			SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Dim)).Text(FText::FromString(TEXT("No players")))
 		];
 	}
-	for (const FPlayerRow& P : Players)
+	FString Group;
+	for (int32 i = 0; i < Players.Num(); ++i)
 	{
-		PlayerScroll->AddSlot()
-		[
-			SNew(SBorder)
-			.BorderImage(&ChatBrush)
-			.BorderBackgroundColor(FSlateColor(FLinearColor(1.0f, 1.0f, 1.0f, P.bMine ? 0.07f : 0.0f)))
-			.Padding(FMargin(4.0f, 3.0f))
+		const FString Heading = PlayerList::Heading(Players[i], bTeamGame);
+		if (!Heading.IsEmpty() && Heading != Group)
+		{
+			// the rows are sorted by group, so the group's rows follow each other
+			int32 Count = 0;
+			while (i + Count < Players.Num() && PlayerList::Heading(Players[i + Count], bTeamGame) == Heading)
+			{
+				++Count;
+			}
+			const bool bTeamHeading = !Players[i].bSpectator && Players[i].TeamNum != 255;
+			PlayerScroll->AddSlot().Padding(FMargin(4.0f, i > 0 ? 10.0f : 0.0f, 4.0f, 2.0f))
 			[
-				SNew(STextBlock).Font(FontChatName).ColorAndOpacity(FSlateColor(FChatFeed::NameColor(P.TeamNum)))
-				.AutoWrapText(true)
-				.WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)
-				.Text(FText::FromString(PlayerList::Label(P)))
-			]
-		];
+				SNew(STextBlock).Font(FontGroup)
+				.ColorAndOpacity(FSlateColor(bTeamHeading ? FChatFeed::NameColor(Players[i].TeamNum) : Dim))
+				.Text(FText::FromString(FString::Printf(TEXT("%s (%d)"), *Heading, Count)))
+			];
+		}
+		Group = Heading;
+		PlayerScroll->AddSlot()[MakePlayerRow(Players[i])];
 	}
 	return true;
 }
 
-TSharedRef<SWidget> SMapVoteWindow::MakeChatPanel()
+// The name in its team color, the (admin) and (spec) tags small and grey beside it.
+TSharedRef<SWidget> SMapVoteWindow::MakePlayerRow(const FPlayerRow& Player)
 {
-	SAssignNew(ChatBar, SScrollBar);
-	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+	const FString Tags = PlayerList::Tags(Player);
+	const float TagRoom = (Player.bAdmin ? AdminTagWidth : 0.0f) + (Player.bSpectator ? SpecTagWidth : 0.0f);
+	TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
-			SNew(STextBlock).Text(FText::FromString(TEXT("CHAT"))).Font(FontLabel).ColorAndOpacity(FSlateColor(Dim))
-		]
-		+ SVerticalBox::Slot().FillHeight(1.0f)
+			SNew(STextBlock).Font(FontChatName).ColorAndOpacity(FSlateColor(FChatFeed::NameColor(Player.TeamNum)))
+			.WrapTextAt(PlayerTextWidth - TagRoom)
+			.WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)
+			.Text(FText::FromString(Player.Name))
+		];
+	if (!Tags.IsEmpty())
+	{
+		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(5.0f, 0.0f, 0.0f, 0.0f)
 		[
-			SNew(SBorder).BorderImage(&ChatBrush).BorderBackgroundColor(FSlateColor(FLinearColor(0.09f, 0.09f, 0.12f, 1.0f)))
-			.Padding(8.0f)
-			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().FillWidth(1.0f)
-				[
-					SAssignNew(ChatScroll, SScrollBox).ExternalScrollbar(ChatBar)
-				]
-				+ SHorizontalBox::Slot().AutoWidth()
-				[
-					ChatBar.ToSharedRef()
-				]
-			]
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
+			SNew(STextBlock).Font(FontTag).ColorAndOpacity(FSlateColor(Dim)).Text(FText::FromString(Tags))
+		];
+	}
+	return SNew(SBorder)
+		.BorderImage(&ChatBrush)
+		.BorderBackgroundColor(FSlateColor(FLinearColor(1.0f, 1.0f, 1.0f, Player.bMine ? 0.07f : 0.0f)))
+		.Padding(FMargin(4.0f, 3.0f))
 		[
-			SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Gold)).AutoWrapText(true)
-			.Text(FText::FromString(TEXT("Chat unavailable. Use Classic vote to chat.")))
-			.Visibility(this, &SMapVoteWindow::ChatUnavailableVisibility)
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
-		[
-			SNew(SVerticalBox)
-			.Visibility(this, &SMapVoteWindow::ChatInputVisibility)
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
-			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)
-				[
-					SNew(SButton).ContentPadding(FMargin(12.0f, 3.0f))
-					.ButtonColorAndOpacity(this, &SMapVoteWindow::ChatModeColor, false)
-					.OnClicked(this, &SMapVoteWindow::OnChatMode, false)
-					[
-						SNew(STextBlock).Font(FontRowSmall).Text(FText::FromString(TEXT("All")))
-					]
-				]
-				+ SHorizontalBox::Slot().AutoWidth()
-				[
-					SNew(SButton).ContentPadding(FMargin(12.0f, 3.0f))
-					.Visibility(this, &SMapVoteWindow::TeamButtonVisibility)
-					.ButtonColorAndOpacity(this, &SMapVoteWindow::ChatModeColor, true)
-					.OnClicked(this, &SMapVoteWindow::OnChatMode, true)
-					[
-						SNew(STextBlock).Font(FontRowSmall).Text(FText::FromString(TEXT("Team")))
-					]
-				]
-			]
-			+ SVerticalBox::Slot().AutoHeight()
-			[
-				SAssignNew(ChatInput, SEditableTextBox)
-				.Font(FontRowSmall)
-				.HintText(FText::FromString(TEXT("Say something, then press Enter")))
-				.ClearKeyboardFocusOnCommit(false)
-				.OnTextChanged(this, &SMapVoteWindow::OnChatTextChanged)
-				.OnTextCommitted(this, &SMapVoteWindow::OnChatCommitted)
-			]
+			Row
 		];
 }
 
@@ -504,9 +587,11 @@ float SMapVoteWindow::UiScale() const
 
 void SMapVoteWindow::ApplyLayout()
 {
-	const float Width = PixelSize.X / UiScale() - 2.0f * PanelPadX - ScrollBarWidth - (Settings.bShowChat ? SideWidth : 0.0f);
+	const float Width = PixelSize.X / UiScale() - 2.0f * PanelPadX - (Settings.bShowChat ? SideWidth : 0.0f);
 	Columns = FMath::Max(1, FMath::FloorToInt((Width + ColumnGap) / (MinRowWidth + ColumnGap)));
 	RowWidth = FMath::FloorToFloat((Width - (Columns - 1) * ColumnGap) / Columns) - 1.0f;
+	const int32 Tiles = FMath::Max(1, FMath::FloorToInt((Width + ColumnGap) / (TileMinWidth + ColumnGap)));
+	TileWidth = FMath::FloorToFloat((Width - (Tiles - 1) * ColumnGap) / Tiles) - 1.0f;
 }
 
 void SMapVoteWindow::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
@@ -821,7 +906,7 @@ TSharedRef<SWidget> SMapVoteWindow::MakeTile(const FMapVoteEntry& Entry)
 		.ContentPadding(FMargin(3.0f))
 		.OnClicked(this, &SMapVoteWindow::OnEntryClicked, Entry.Package)
 		[
-			SNew(SBox).WidthOverride(256.0f).HeightOverride(158.0f)
+			SNew(SBox).HeightOverride(FMath::RoundToFloat((TileWidth - TileChrome) * TileAspect) + TileCaption)
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().FillHeight(1.0f)[Face]
@@ -840,9 +925,12 @@ TSharedRef<SWidget> SMapVoteWindow::MakeTile(const FMapVoteEntry& Entry)
 				]
 			]
 		];
-	return SNew(SOverlay)
-		+ SOverlay::Slot()[Vote]
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(6.0f)[MakeStar(Entry.Package)];
+	return SNew(SBox).WidthOverride(TileWidth)
+		[
+			SNew(SOverlay)
+			+ SOverlay::Slot()[Vote]
+			+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(6.0f)[MakeStar(Entry.Package)]
+		];
 }
 
 void SMapVoteWindow::RebuildList()
@@ -857,7 +945,7 @@ void SMapVoteWindow::RebuildList()
 
 	// compact rows have a fixed width, so the wrap box puts them in columns, ordered left to right, then down
 	TSharedRef<SWrapBox> Wrap = SNew(SWrapBox).UseAllottedWidth(true)
-		.InnerSlotPadding(Settings.bThumbnails ? FVector2D(8.0f, 8.0f) : FVector2D(ColumnGap, 4.0f));
+		.InnerSlotPadding(Settings.bThumbnails ? FVector2D(ColumnGap, 8.0f) : FVector2D(ColumnGap, 4.0f));
 	for (const FMapVoteEntry* E : Ranked)
 	{
 		Wrap->AddSlot()[Settings.bThumbnails ? MakeTile(*E) : MakeRow(*E)];

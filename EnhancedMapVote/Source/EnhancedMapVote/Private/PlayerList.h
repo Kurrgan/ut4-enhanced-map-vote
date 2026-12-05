@@ -25,8 +25,12 @@ namespace PlayerList
 	// Players first, by team and then name; spectators last, by name.
 	void Sort(TArray<FPlayerRow>& Rows);
 
-	// The name as shown: with " (admin)" and " (spec)" where they apply.
-	FString Label(const FPlayerRow& Row);
+	// What follows the name: "(admin)", "(spec)", both, or nothing.
+	FString Tags(const FPlayerRow& Row);
+
+	// The group heading a row belongs under: RED, BLUE, GREEN, GOLD or NO TEAM in team games, SPECTATORS in any game,
+	// and none for players in a game without teams.
+	FString Heading(const FPlayerRow& Row, bool bTeamGame);
 
 	// Logs whether the running game has every field Read() uses. Call once the UT classes exist.
 	void CheckFields();
