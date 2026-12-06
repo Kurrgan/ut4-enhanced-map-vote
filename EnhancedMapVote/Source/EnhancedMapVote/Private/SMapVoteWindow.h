@@ -84,6 +84,7 @@ private:
 	FReply OnStarClicked(FString Package);
 	TSharedRef<SWidget> MakeStar(const FString& Package);
 	void RebuildNominated();
+	bool UseThumbnails() const { return Settings.bThumbnails || bFinalRound; }  // the final round is always thumbnails
 	void OnSearchChanged(const FText& Text);
 	FReply OnToggleView();
 	FReply OnEntryClicked(FString Package);
@@ -158,4 +159,5 @@ private:
 	FSlateFontInfo FontTitle, FontTimer, FontLabel, FontRow, FontRowSmall, FontTile, FontStar, FontChatName, FontTag, FontGroup;
 	FString LastListSignature;
 	FString LastNominatedSignature;
+	bool bFinalRound = false;
 };

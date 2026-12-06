@@ -6,7 +6,7 @@
 
 struct FMapVoteSettings
 {
-	bool bThumbnails = false;
+	bool bThumbnails = true;   // default view when nothing is saved yet
 	bool bShowChat = true;
 	TArray<FString> Favorites;  // full map package paths; maps the current server lacks are kept
 

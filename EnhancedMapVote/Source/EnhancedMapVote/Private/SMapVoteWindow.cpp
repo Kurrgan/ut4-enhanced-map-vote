@@ -750,7 +750,8 @@ void SMapVoteWindow::Update(const TArray<FMapVoteEntry>& NewEntries, int32 Secon
 	MyVote = MyVotePackage;
 
 	TimerText->SetText(FText::FromString(FString::Printf(TEXT("%d:%02d"), FMath::Max(SecondsLeft, 0) / 60, FMath::Max(SecondsLeft, 0) % 60)));
-	PhaseText->SetText(FText::FromString(SecondsLeft <= 10 ? TEXT("FINAL ROUND") : TEXT("")));
+	bFinalRound = SecondsLeft <= 10;
+	PhaseText->SetText(FText::FromString(bFinalRound ? TEXT("FINAL ROUND") : TEXT("")));
 
 	FString MyTitle;
 	for (const FMapVoteEntry& E : Entries)
@@ -764,8 +765,8 @@ void SMapVoteWindow::Update(const TArray<FMapVoteEntry>& NewEntries, int32 Secon
 		: FString::Printf(TEXT("Your vote: %s"), *MyTitle)));
 
 	// rebuild only what changed: the list on new maps, votes, my vote, query or view; the strip on votes
-	FString ListSig = FString::Printf(TEXT("%d|%s|%s|"), Settings.bThumbnails ? 1 : 0, *Query, *MyVote);
-	FString NomSig = MyVote + TEXT("|");
+	FString ListSig = FString::Printf(TEXT("%d|%s|%s|"), UseThumbnails() ? 1 : 0, *Query, *MyVote);
+	FString NomSig = FString::Printf(TEXT("%d|"), UseThumbnails() ? 1 : 0) + MyVote + TEXT("|");
 	for (const FMapVoteEntry& E : Entries)
 	{
 		ListSig += FString::Printf(TEXT("%s=%d,"), *E.Package, E.Votes);
@@ -945,10 +946,10 @@ void SMapVoteWindow::RebuildList()
 
 	// compact rows have a fixed width, so the wrap box puts them in columns, ordered left to right, then down
 	TSharedRef<SWrapBox> Wrap = SNew(SWrapBox).UseAllottedWidth(true)
-		.InnerSlotPadding(Settings.bThumbnails ? FVector2D(ColumnGap, 8.0f) : FVector2D(ColumnGap, 4.0f));
+		.InnerSlotPadding(UseThumbnails() ? FVector2D(ColumnGap, 8.0f) : FVector2D(ColumnGap, 4.0f));
 	for (const FMapVoteEntry* E : Ranked)
 	{
-		Wrap->AddSlot()[Settings.bThumbnails ? MakeTile(*E) : MakeRow(*E)];
+		Wrap->AddSlot()[UseThumbnails() ? MakeTile(*E) : MakeRow(*E)];
 	}
 	Scroll->ClearChildren();
 	Scroll->AddSlot()[Wrap];
@@ -991,6 +992,11 @@ void SMapVoteWindow::RebuildNominated()
 	}
 	for (const FMapVoteEntry* E : Voted)
 	{
+		if (UseThumbnails())
+		{
+			NominatedBox->AddSlot()[MakeTile(*E)];
+			continue;
+		}
 		const bool bMine = E->Package == MyVote;
 		NominatedBox->AddSlot()
 		[
