@@ -1,15 +1,20 @@
-EnhancedMapVote 0.2.1 (test release)
+EnhancedMapVote 0.2.2 (test release)
 ====================================
 
 A replacement for the end-of-match map vote window in Unreal Tournament 4.
 
   * Full screen, sized to your resolution.
   * Search box: type part of a map name. Capitals and punctuation do not matter, and
-    letters in order also match (for example "fce" finds Face).
-  * Maps that already have votes are listed at the top, with their vote counts.
-  * Compact columns, or thumbnails (button next to the search box).
+    letters in order also match (for example "fce" finds Face). The console key (the
+    backtick) does not type into the box.
+  * Maps that already have votes are listed at the top, with their vote counts. In the
+    thumbnail view, these maps show as pictures too.
+  * Thumbnails (the first view you see), or compact columns (button next to the search
+    box). In the final round, when only three maps remain, the window always shows
+    thumbnails. Your saved choice comes back at the next vote.
   * Star the maps you like (the * button): they are listed first.
-  * Your view choice and stars are remembered.
+  * Your view choice and stars are remembered. If you saved the compact list before,
+    the window keeps it.
   * Chat on the right: the recent chat, and a box to type in (press Enter). In team
     games a "Team" button sends to your team only. Names are in team colors, or green
     without teams. "Hide chat" gives the space to the maps and counts new lines.

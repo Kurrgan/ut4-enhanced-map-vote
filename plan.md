@@ -329,3 +329,7 @@ fine for now and may be tweaked later (user).
   done: clipping of long thumbnail captions, long compact titles against the star. One client crashed at startup in
   the Slate loading thread when two clients were launched 7 s apart (engine DLLs in the stack; not seen again).
   Tripwire clean after all four client runs, install hashes identical.
+
+## Release 0.2.2 (2026-12-06)
+- `build/release/EnhancedMapVote-0.2.2.zip` (zip SHA256 `78B556A8...A06A5FE6A1F`, DLL `4D47FC74...EB194A14`, the DLL
+  that passed the test). Pushed to the plugin repo with tag `v0.2.2` and a GitHub release (user asked).

@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
   "Version": 3,
-  "VersionName": "0.2.1",
+  "VersionName": "0.2.2",
   "FriendlyName": "EnhancedMapVote",
   "Description": "Client-side replacement for the end-of-match map vote window: search, nominated maps on top, compact list or thumbnails, chat and a player list. Votes go through the stock vote, so it never conflicts with players who don't have it.",
   "Category": "UnrealTournament.UI",
