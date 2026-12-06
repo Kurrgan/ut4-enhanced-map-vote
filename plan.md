@@ -102,8 +102,6 @@ python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C
 - [todo] Spectators (no window, as in stock): **moved into the hub trial** (user). The test attempt was inconclusive:
   with only a spectator and a fixture, the client went from `WaitingPostMatch` straight to `WaitingTravel`, so no
   vote ran at all (probably no counted player; inferred).
-- [todo] Opening the console while our window is up (not reported; two unexplained "closed by the player" log lines
-  in client `20261203-205450`, which only the Close button should produce). Watch for it in the hub trial.
 - [todo] Hub trial by the user: many maps (open time, typing lag), missing maps (name tiles), players with and
   without the plugin, counts and winner compared, together with UTVotingMod if the hub runs it.
 - Records: client `20261203-204937` (no plugin) and `-205450`, server `mapvote-stage3`, receipts
@@ -121,7 +119,8 @@ names, commit, push, `gh release create`. The older MapVotePlus notes below are 
 - [done] `python -B release/make_zip.py` writes `build/release/MapVotePlus-0.1.zip` (uplugin, the tested DLL,
   `README.txt` from `release/` with the DLL's SHA256). Not yet installed from the zip anywhere.
 - [done] The DLL no longer records the project or debug-file paths (EnhancedMapVote build).
-- [todo] Mirror header folder paths (no user name) are still in the DLL.
+- [done 2026-12-06] Mirror header folder paths are gone from the DLL (`/d1trimfile` in the build kit; checked: no drive
+  letter or mirror name left). Not yet in a release zip.
 
 ## Full screen, scaling, saved options [tested in the test client 2026-12-03; hub trial next]
 
@@ -274,8 +273,7 @@ Approved plan (user, 2026-12-05). Read only: no game function is called and noth
   row under both boxes; team headings; smaller grey `(admin)` / `(spec)`; darker boxes with a thin edge; the whole
   window aligned (titles on the search row's line, the map list's scroll bar in its own gutter, thumbnails stretched
   to fill the row). DLL SHA256 `6FDD2B54...D6C918`. Team Deathmatch, server `emv-design1`: user "looks very good",
-  things line up, `Compact list` and `Hide chat` work. One nitpick: the team headings look too much like player names
-  (next change). The `SPECTATORS` heading is not seen in game.
+  things line up, `Compact list` and `Hide chat` work. The `SPECTATORS` heading is not seen in game.
 - **Quieter team headings (2026-12-05):** small regular grey text followed by a faint rule in the team color. DLL
   SHA256 `E7D3BC62...BBDA70A`, server `emv-quiet1`, client `20261205-010742`: user "this looks fantastic". Tripwire
   clean, installed game files unchanged.
