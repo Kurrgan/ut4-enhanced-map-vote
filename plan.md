@@ -320,3 +320,12 @@ fine for now and may be tweaked later (user).
   strip shows tiles; compact mode keeps small buttons. The final round (timer 10 s or less, same test as the
   `FINAL ROUND` label) is always thumbnails without changing the saved option. Passes in the test client with two
   clients (user checked; DLL SHA256 `D4FE375B...0968FE17`, not released or zipped).
+
+## 2026-12-06: compact rows, backtick, DLL paths
+- Compact rows no longer show the grey package name after the title (as in the stock window; the code is commented out
+  in `MakeRow` to reuse elsewhere, e.g. thumbnail captions). Search still matches the package name.
+- The search box drops `` ` `` and `~` (the console key). The DLL holds no local paths (`/d1trimfile` in the build kit).
+- User: all tests looked good (two test clients, 120 s vote, DLL SHA256 `4D47FC74...EB194A14`; not released). Not
+  done: clipping of long thumbnail captions, long compact titles against the star. One client crashed at startup in
+  the Slate loading thread when two clients were launched 7 s apart (engine DLLs in the stack; not seen again).
+  Tripwire clean after all four client runs, install hashes identical.

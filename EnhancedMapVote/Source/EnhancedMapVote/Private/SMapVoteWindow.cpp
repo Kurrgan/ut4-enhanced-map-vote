@@ -797,7 +797,15 @@ void SMapVoteWindow::FocusSearch()
 
 void SMapVoteWindow::OnSearchChanged(const FText& Text)
 {
-	Query = Normalize(Text.ToString());
+	// The console key types a backtick (or tilde with shift) into the box: drop it, keep the cursor out of the way.
+	FString Typed = Text.ToString();
+	if (Typed.Contains(TEXT("`")) || Typed.Contains(TEXT("~")))
+	{
+		Typed = Typed.Replace(TEXT("`"), TEXT("")).Replace(TEXT("~"), TEXT(""));
+		SearchBox->SetText(FText::FromString(Typed));  // calls this function again with the clean text
+		return;
+	}
+	Query = Normalize(Typed);
 	LastListSignature.Empty();
 	RebuildList();
 	Scroll->ScrollToStart();
@@ -867,11 +875,13 @@ TSharedRef<SWidget> SMapVoteWindow::MakeRow(const FMapVoteEntry& Entry)
 			[
 				SNew(STextBlock).Font(FontRow).Text(FText::FromString(Entry.Title))
 			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-			[
-				SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Dim))
-				.Text(FText::FromString(Entry.ShortName != Entry.Title ? Entry.ShortName : FString()))
-			]
+			// The grey package name after the title ran into long titles; left out for now (user, 2026-12-06), as in
+			// the stock window. Kept to bring back in another form (thumbnail captions?).
+			// + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			// [
+			// 	SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(Dim))
+			// 	.Text(FText::FromString(Entry.ShortName != Entry.Title ? Entry.ShortName : FString()))
+			// ]
 		];
 	return SNew(SBox).WidthOverride(RowWidth)
 		[
