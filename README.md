@@ -44,7 +44,7 @@ SHA256 values (file fingerprints) are in the release notes. You can compare them
 1. Close the game.
 2. If the folder `UnrealTournament\Plugins\MapVotePlus` exists, delete it. It holds an earlier test version, and two
    versions show two windows.
-3. Download `EnhancedMapVote-0.2.2.zip` from the [releases page](../../releases).
+3. Download `EnhancedMapVote-0.2.3.zip` from the [releases page](../../releases).
 4. Extract the zip into the `UnrealTournament\Plugins` folder of the game. The default location is
    `C:\Program Files\UnrealTournament\UnrealTournament\Plugins`.
 5. Make sure that the file `Plugins\EnhancedMapVote\EnhancedMapVote.uplugin` exists.
@@ -54,7 +54,9 @@ To remove the plugin, close the game and delete the `Plugins\EnhancedMapVote` fo
 
 ## Status
 
-Version 0.2.2 is a test release. The window now opens with map pictures when you have no saved view. The maps that have
+Version 0.2.3 is a test release. The chat panel no longer shows the server's welcome text (MOTD); a hub put its
+markup in the chat. This was checked on a public hub. The window opens with map pictures when you have no saved
+view. The maps that have
 votes show as pictures in that view, and the final round always uses it. The package name no longer shows after a map
 title in the compact list. The console key does not type into the search box. These changes passed tests in a separate
 copy of the game on 2026-12-06, and are not yet tested on a public server. An earlier version worked on a

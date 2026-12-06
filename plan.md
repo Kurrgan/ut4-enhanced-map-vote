@@ -333,3 +333,8 @@ fine for now and may be tweaked later (user).
 ## Release 0.2.2 (2026-12-06)
 - `build/release/EnhancedMapVote-0.2.2.zip` (zip SHA256 `78B556A8...A06A5FE6A1F`, DLL `4D47FC74...EB194A14`, the DLL
   that passed the test). Pushed to the plugin repo with tag `v0.2.2` and a GitHub release (user asked).
+
+## Release 0.2.3 (2026-12-06)
+- Chat panel leaves out the server MOTD (`CHAT_MOTD`, and any message with `<UT.` markup); the hub MOTD showed raw
+  markup there. User confirmed clean on a live hub with the DLL below. `build/release/EnhancedMapVote-0.2.3.zip` (zip
+  SHA256 `4F1A5C22...B9769273`, DLL `5A25E63A...FDA1E1413`). Tag `v0.2.3`, GitHub release (user asked).

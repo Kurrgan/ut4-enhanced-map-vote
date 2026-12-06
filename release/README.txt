@@ -1,4 +1,4 @@
-EnhancedMapVote 0.2.2 (test release)
+EnhancedMapVote 0.2.3 (test release)
 ====================================
 
 A replacement for the end-of-match map vote window in Unreal Tournament 4.
@@ -17,7 +17,8 @@ A replacement for the end-of-match map vote window in Unreal Tournament 4.
     the window keeps it.
   * Chat on the right: the recent chat, and a box to type in (press Enter). In team
     games a "Team" button sends to your team only. Names are in team colors, or green
-    without teams. "Hide chat" gives the space to the maps and counts new lines.
+    without teams. The server's welcome text (MOTD) is not shown here. "Hide chat" gives
+    the space to the maps and counts new lines.
   * A player list next to the chat, grouped by team in team games, with (admin) and
     (spec) marks. It hides with the chat.
   * "Close" shows the normal window instead. To get this window back, close the
