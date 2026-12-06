@@ -181,7 +181,7 @@ Requested by the user, approved plan. Client only, no function hooks.
 
 ### Requested changes
 
-- [todo] (user, 2026-12-04) In thumbnail mode, show thumbnails for the nominated maps too. `RebuildNominated`
+- [done 2026-12-06] (user, 2026-12-04) In thumbnail mode, show thumbnails for the nominated maps too. `RebuildNominated`
   (`SMapVoteWindow.cpp`) currently draws the same text buttons in both views.
 
 ### Polish seen in the hub screenshots (suggestions, not yet asked for)
