@@ -316,3 +316,9 @@ fine for now and may be tweaked later (user).
 - Player list test (2026-12-05): servers `emv-players1` (DM), `-players2` (TDM); client `20261205-004156`; receipts
   `seq-emv-players-start-`, `-joinleave-`, `-tdm-20261205-*`; sequences `<library>/build/mapvote/players-*.json`.
 - Workflow and kit findings: the library's `docs/plugin-workflow.md`. Study: `docs/map-vote-study.md`.
+
+## 2026-12-06: thumbnails by default
+- Default view is thumbnails when no `Thumbnails=` is saved; a saved value still wins. In thumbnail mode the nominated
+  strip shows tiles; compact mode keeps small buttons. The final round (timer 10 s or less, same test as the
+  `FINAL ROUND` label) is always thumbnails without changing the saved option. Passes in the test client with two
+  clients (user checked; DLL SHA256 `D4FE375B...0968FE17`, not released or zipped).
