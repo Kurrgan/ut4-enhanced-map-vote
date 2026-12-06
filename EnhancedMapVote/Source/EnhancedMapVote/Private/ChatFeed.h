@@ -37,5 +37,6 @@ private:
 	TArray<FChatLine> Lines;
 	int32 Passed = 0;
 	int32 Failed = 0;
+	int32 Dropped = 0;
 	bool bBroken = false;
 };

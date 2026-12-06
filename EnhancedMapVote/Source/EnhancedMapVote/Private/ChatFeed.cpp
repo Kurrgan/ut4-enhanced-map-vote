@@ -25,6 +25,41 @@ namespace
 		return false;
 	}
 
+	// Stock chat renders rich text such as "<UT.Font.NormalText.Tiny.Bold.Gold>text</>" (hub MOTDs use it). Our panel
+	// is plain text, so drop the tags, keep the words, and squeeze runs of blank lines.
+	FString StripMarkup(const FString& In)
+	{
+		FString Out;
+		const int32 Len = In.Len();
+		for (int32 i = 0; i < Len; ++i)
+		{
+			if (In[i] == TEXT('<'))
+			{
+				int32 End = i + 1;
+				while (End < Len && In[End] != TEXT('>') && In[End] != TEXT('<') && End - i < 80)
+				{
+					++End;
+				}
+				const bool bClosed = End < Len && In[End] == TEXT('>');
+				const bool bTag = bClosed && (End == i + 2 ? In[i + 1] == TEXT('/') : (End > i + 2 && FChar::IsAlpha(In[i + 1])
+					&& !In.Mid(i + 1, End - i - 1).Contains(TEXT(" "))));
+				if (bTag)
+				{
+					i = End;
+					continue;
+				}
+			}
+			Out.AppendChar(In[i]);
+		}
+		// literal "\n" (ini text that was not unescaped) becomes a line break
+		Out = Out.Replace(TEXT("\\n"), TEXT("\n"));
+		while (Out.Contains(TEXT("\n\n\n")))
+		{
+			Out = Out.Replace(TEXT("\n\n\n"), TEXT("\n\n"));
+		}
+		return Out.Trim().TrimTrailing();
+	}
+
 	bool LooksLikeString(const FString& S)
 	{
 		const TArray<TCHAR>& Chars = S.GetCharArray();
@@ -77,6 +112,20 @@ void FChatFeed::Receive(UUTLocalPlayer* LocalPlayer, TSharedPtr<FStoredChatMessa
 			bBroken ? TEXT("; chat panel off for this session") : TEXT(""));
 		return;
 	}
+	// The server's welcome text is not shown in our panel. A hub may send it as CHAT_MOTD or in another type (seen on
+	// a live hub, 2026-12-06: it arrived as plain lines with rich-text markup), so also drop anything carrying
+	// UT font markup, which we cannot draw anyway. Dropped lines are logged with their type.
+	const bool bMotdType = Message->Type == FName(TEXT("CHAT_MOTD"));
+	if (bMotdType || Message->Message.Contains(TEXT("<UT.")))
+	{
+		++Dropped;
+		if (Dropped <= 10)
+		{
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("chat feed: dropped a server text line (type %s, %d chars): %s"),
+				*Message->Type.ToString(), Message->Message.Len(), *Message->Message.Left(60).Replace(TEXT("\n"), TEXT(" ")));
+		}
+		return;
+	}
 	if (++Passed == 1)
 	{
 		UE_LOG(LogEnhancedMapVote, Log, TEXT("chat feed: first message passed the layout check"));
@@ -110,7 +159,7 @@ FChatLine FChatFeed::Format(FName Type, const FString& Sender, const FString& Me
 	Line.bMine = bMine;
 	if (Type == FName(TEXT("CHAT_System")) || Type == FName(TEXT("CHAT_MOTD")))
 	{
-		Line.Text = Message;
+		Line.Text = StripMarkup(Message);
 		Line.Color = FLinearColor(0.65f, 0.65f, 0.7f, 1.0f);
 		return Line;
 	}
@@ -152,6 +201,7 @@ void FChatFeed::SelfTest()
 		{ TEXT("CHAT_Team"), TEXT("Bob"), TEXT("gg"), TEXT("[Team] Bob:"), TEXT("gg") },
 		{ TEXT("CHAT_Whisper"), TEXT("Bob"), TEXT("psst"), TEXT("Bob:"), TEXT("[whisper] psst") },
 		{ TEXT("CHAT_System"), TEXT("Bob"), TEXT("Server notice"), TEXT(""), TEXT("Server notice") },
+		{ TEXT("CHAT_System"), TEXT(""), TEXT("<UT.Font.NormalText.Huge.Bold>Hub</>\n\n\n\n<UT.Font.Tiny.Gold>a < b</>"), TEXT(""), TEXT("Hub\n\na < b") },
 		{ TEXT("CHAT_Lobby"), TEXT(""), TEXT("[Amy] hello"), TEXT("Amy:"), TEXT("(from Game) hello") },
 	};
 	int32 Failures = 0;
