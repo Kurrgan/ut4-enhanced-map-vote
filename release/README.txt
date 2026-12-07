@@ -41,9 +41,7 @@ build.
 
 Install
 -------
-1. Close the game. If you have the earlier test version, delete the folder
-   Plugins\MapVotePlus first. With both installed you would get two windows.
-   If you have an earlier version, let the new files replace the old ones.
+1. Close the game. If you have an earlier version, let the new files replace the old ones.
 2. Unzip into the Plugins folder of the game. With a default installation that is:
 
        C:\Program Files\UnrealTournament\UnrealTournament\Plugins\

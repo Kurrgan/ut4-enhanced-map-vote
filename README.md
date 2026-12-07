@@ -42,13 +42,11 @@ The plugin includes a DLL (a program file) that runs inside the game. Install it
 SHA256 values (file fingerprints) are in the release notes. You can compare them with your files.
 
 1. Close the game.
-2. If the folder `UnrealTournament\Plugins\MapVotePlus` exists, delete it. It holds an earlier test version, and two
-   versions show two windows.
-3. Download `EnhancedMapVote-0.2.3.zip` from the [releases page](../../releases).
-4. Extract the zip into the `UnrealTournament\Plugins` folder of the game. The default location is
+2. Download `EnhancedMapVote-0.2.3.zip` from the [releases page](../../releases).
+3. Extract the zip into the `UnrealTournament\Plugins` folder of the game. The default location is
    `C:\Program Files\UnrealTournament\UnrealTournament\Plugins`.
-5. Make sure that the file `Plugins\EnhancedMapVote\EnhancedMapVote.uplugin` exists.
-6. Start the game. The window appears at the next map vote.
+4. Make sure that the file `Plugins\EnhancedMapVote\EnhancedMapVote.uplugin` exists.
+5. Start the game. The window appears at the next map vote.
 
 To remove the plugin, close the game and delete the `Plugins\EnhancedMapVote` folder.
 
