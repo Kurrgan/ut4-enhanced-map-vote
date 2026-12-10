@@ -49,6 +49,12 @@ public:
 
 	void Construct(const FArguments& InArgs);
 	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
+	// Escape closes the window, even from a text box: it is taken before the focused box sees it, and acted on when
+	// the key comes up.
+	virtual FReply OnPreviewKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
+	virtual FReply OnKeyUp(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
+	// So a click on empty space leaves the keyboard with this window, and Escape still reaches it.
+	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual ~SMapVoteWindow();
 
 	// Called by the module about four times a second with the live vote state.
@@ -158,4 +164,5 @@ private:
 	FString LastListSignature;
 	FString LastNominatedSignature;
 	bool bFinalRound = false;
+	bool bEscapeDown = false;  // we saw Escape go down, so its release is ours
 };

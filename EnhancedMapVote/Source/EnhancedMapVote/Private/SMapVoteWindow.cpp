@@ -14,6 +14,7 @@
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Images/SImage.h"
 #include "Framework/Application/SlateApplication.h"
+#include "InputCoreTypes.h"
 #include "Misc/Paths.h"
 
 namespace
@@ -606,6 +607,33 @@ void SMapVoteWindow::Tick(const FGeometry& AllottedGeometry, const double InCurr
 		ApplyLayout();
 		RebuildList();
 	}
+}
+
+FReply SMapVoteWindow::OnPreviewKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
+{
+	if (InKeyEvent.GetKey() != EKeys::Escape)
+	{
+		return FReply::Unhandled();
+	}
+	if (!InKeyEvent.IsRepeat())
+	{
+		bEscapeDown = true;
+	}
+	return FReply::Handled();
+}
+
+FReply SMapVoteWindow::OnKeyUp(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
+{
+	if (InKeyEvent.GetKey() != EKeys::Escape)
+	{
+		return FReply::Unhandled();
+	}
+	if (bEscapeDown)
+	{
+		bEscapeDown = false;
+		OnClose.ExecuteIfBound();  // the same as the Close button; the module removes us on its next tick
+	}
+	return FReply::Handled();
 }
 
 bool SMapVoteWindow::IsFavorite(const FString& Package) const

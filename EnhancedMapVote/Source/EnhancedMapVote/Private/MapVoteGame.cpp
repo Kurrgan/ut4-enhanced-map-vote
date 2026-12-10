@@ -5,6 +5,8 @@
 #include "Styling/SlateTypes.h"
 #include "Fonts/SlateFontInfo.h"
 #include "Layout/Margin.h"
+#include "Input/Events.h"
+#include "InputCoreTypes.h"
 #include "Widgets/Layout/SDPIScaler.h"
 #include "Widgets/Layout/SScrollBar.h"
 #include <new>
@@ -367,6 +369,8 @@ namespace MapVoteGame
 			{ TEXT("EditableTextBoxStyle"), (int32)sizeof(FEditableTextBoxStyle) },
 			{ TEXT("ScrollBarStyle"), (int32)sizeof(FScrollBarStyle) },
 			{ TEXT("ScrollBoxStyle"), (int32)sizeof(FScrollBoxStyle) },
+			{ TEXT("Key"), (int32)sizeof(FKey) },
+			{ TEXT("KeyEvent"), (int32)sizeof(FKeyEvent) },
 		};
 		bool bAll = true;
 		for (const FCheck& C : Checks)
