@@ -105,26 +105,27 @@ private:
 		{
 			bStructsChecked = true;
 			bStructsOk = CheckStructSizes();
+			bMatchFieldsOk = CheckMatchProperties();
 			PlayerList::CheckFields();
-			UE_LOG(LogEnhancedMapVote, Log, TEXT("window %s"), bExportsOk && bStructsOk ? TEXT("enabled") :
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("window %s"), bExportsOk && bStructsOk && bMatchFieldsOk ? TEXT("enabled") :
 				TEXT("DISABLED for this session (the stock vote window stays)"));
 		}
 
+		const FLiveMatch Match = Finder.Find();
+
 		// listen to the chat all session, so the window opens with what was said before the vote
-		if (bExportsOk && bChatExportsOk && bStructsOk && !Chat.IsSubscribed())
+		if (bExportsOk && bChatExportsOk && bStructsOk && !Chat.IsSubscribed() && Match.LocalPlayer)
 		{
-			if (UObject* Player = FindLiveInstance(FindNativeClass(TEXT("UTLocalPlayer"))))
-			{
-				Chat.Subscribe(Player);
-			}
+			Chat.Subscribe(Match.LocalPlayer);
 		}
 
-		UObject* GameState = FindLiveInstance(FindNativeClass(TEXT("UTGameState")));
+		UObject* GameState = Match.GameState;
 		const FName MatchState = ReadName(GameState, TEXT("MatchState"));
 		if (MatchState != LastMatchState)
 		{
 			LastMatchState = MatchState;
 			UE_LOG(LogEnhancedMapVote, Log, TEXT("match state %s"), *MatchState.ToString());
+			LogGameStateCopies(GameState);  // TEMPORARY
 		}
 		if (!GameState || MatchState != FName(TEXT("MapVoteHappening")))
 		{
@@ -133,14 +134,10 @@ private:
 			MyVote.Empty();
 			return true;
 		}
-		if (!bExportsOk || !bStructsOk)
+		if (!bExportsOk || !bStructsOk || !bMatchFieldsOk)
 		{
 			return true;
 		}
-
-		UObject* LocalPlayer = FindLiveInstance(FindNativeClass(TEXT("UTLocalPlayer")));
-		UObject* Controller = ReadObject(LocalPlayer, TEXT("PlayerController"));
-		UObject* PlayerState = ReadObject(Controller, TEXT("PlayerState"));
 
 		if (Pending == EPending::Close)
 		{
@@ -161,9 +158,10 @@ private:
 		const int32 Expected = ReadInt(GameState, TEXT("MapVoteListCount"));
 		const bool bComplete = List.Num() > 0 && List.Num() == Expected && !List.Contains(nullptr);
 
-		if (!Window.IsValid() && !bDismissed && bComplete && LocalPlayer && Controller && PlayerState && !IsSpectator(PlayerState))
+		// without a controller in the live world (possible during a replay) we do not open, but an open window stays
+		if (!Window.IsValid() && !bDismissed && bComplete && Match.PlayerState && !IsSpectator(Match.PlayerState))
 		{
-			OpenWindow(LocalPlayer, GameState);
+			OpenWindow(Match.LocalPlayer, GameState);
 		}
 		if (Window.IsValid())
 		{
@@ -190,10 +188,13 @@ private:
 			}
 			Window->Update(Entries, ReadInt(GameState, TEXT("VoteTimer")), MyVote);
 			Window->SetChatState(bChatExportsOk && Chat.IsSubscribed() && Chat.IsHealthy(), ReadBool(GameState, TEXT("bTeamGame")));
-			const TArray<FPlayerRow> Players = PlayerList::Read(GameState, PlayerState);
-			if (Window->SetPlayers(Players))
+			if (Match.PlayerState)
 			{
-				LogPlayerCounts(Players);
+				const TArray<FPlayerRow> Players = PlayerList::Read(GameState, Match.PlayerState);
+				if (Window->SetPlayers(Players))
+				{
+					LogPlayerCounts(Players);
+				}
 			}
 		}
 		return true;
@@ -249,10 +250,13 @@ private:
 	// applies its own length limit and spam check, and sends the usual server call.
 	void OnChat(const FString& Text, bool bTeam)
 	{
-		UObject* LocalPlayer = FindLiveInstance(FindNativeClass(TEXT("UTLocalPlayer")));
-		UObject* Controller = ReadObject(LocalPlayer, TEXT("PlayerController"));
+		const FLiveMatch Match = Finder.Find();
 		const TCHAR* const Function = bTeam ? TEXT("TeamSay") : TEXT("Say");
-		if (CallStringFunction(Controller, Function, Text))
+		if (!Match.Controller)
+		{
+			UE_LOG(LogEnhancedMapVote, Warning, TEXT("chat line not sent: no player controller in the live match"));
+		}
+		else if (CallStringFunction(Match.Controller, Function, Text))
 		{
 			UE_LOG(LogEnhancedMapVote, Log, TEXT("chat line passed to %s (%d characters)"), Function, Text.Len());
 		}
@@ -296,14 +300,17 @@ private:
 
 	void OnVote(const FString& Package)
 	{
-		UObject* GameState = FindLiveInstance(FindNativeClass(TEXT("UTGameState")));
-		UObject* LocalPlayer = FindLiveInstance(FindNativeClass(TEXT("UTLocalPlayer")));
-		UObject* PlayerState = ReadObject(ReadObject(LocalPlayer, TEXT("PlayerController")), TEXT("PlayerState"));
-		for (UObject* Info : ReadObjectArray(GameState, TEXT("MapVoteList")))
+		const FLiveMatch Match = Finder.Find();
+		if (!Match.PlayerState)
 		{
-			if (Info && PlayerState && ReadString(Info, TEXT("MapPackageName")) == Package)
+			UE_LOG(LogEnhancedMapVote, Warning, TEXT("vote for %s not cast: no player controller in the live match"), *Package);
+			return;
+		}
+		for (UObject* Info : ReadObjectArray(Match.GameState, TEXT("MapVoteList")))
+		{
+			if (Info && ReadString(Info, TEXT("MapPackageName")) == Package)
 			{
-				RegisterVote(PlayerState, Info);
+				RegisterVote(Match.PlayerState, Info);
 				MyVote = Package;
 				UE_LOG(LogEnhancedMapVote, Log, TEXT("voted for %s"), *Package);
 				return;
@@ -321,6 +328,8 @@ private:
 	FString MyVote;
 	EPending Pending = EPending::None;
 	FChatFeed Chat;
+	FMatchFinder Finder;
+	bool bMatchFieldsOk = false;
 	bool bExportsOk = false;
 	bool bChatExportsOk = false;
 	bool bStructsChecked = false;

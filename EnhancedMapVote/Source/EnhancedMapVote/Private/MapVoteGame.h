@@ -7,6 +7,7 @@
 #include "UObject/UObjectIterator.h"
 #include "UObject/UnrealType.h"
 #include "UObject/Package.h"
+#include "UObject/WeakObjectPtr.h"
 #include "Templates/SharedPointer.h"
 #include "ChatTypes.h"
 
@@ -24,6 +25,40 @@ namespace MapVoteGame
 	bool ReadBool(UObject* Obj, const TCHAR* Prop);
 	uint8 ReadByte(UObject* Obj, const TCHAR* Prop);  // 255 when missing
 	bool HasProperty(UClass* Class, const TCHAR* Prop);
+
+	// The running match, as the local player's screen shows it.
+	struct FLiveMatch
+	{
+		UObject* LocalPlayer = nullptr;
+		UObject* GameState = nullptr;    // the UTGameState of the world on screen; stays the live match during a replay
+		UObject* Controller = nullptr;   // the player's controller in that world; null until one has been seen
+		UObject* PlayerState = nullptr;  // that controller's
+	};
+
+	// Reads the live match from the local player: ViewportClient -> World -> GameState. An instant replay runs in a
+	// second world with its own game state, which is why the match is never searched for. The local player itself is
+	// searched for only when we have none, at most once a second.
+	class FMatchFinder
+	{
+	public:
+		FLiveMatch Find();
+
+	private:
+		UObject* FindLocalPlayer();
+
+		TWeakObjectPtr<UObject> LocalPlayer;
+		TWeakObjectPtr<UObject> LastController;  // the last controller seen inside the live world
+		double LastScan = -1000.0;
+		int32 Scans = 0;
+		int32 ControllerSource = -1;  // for the log: 0 none, 1 the player's current one, 2 the last good one
+	};
+
+	// Whether the running game has every property FMatchFinder reads. Call once the UT classes exist.
+	bool CheckMatchProperties();
+
+	// TEMPORARY (until the hub test of the replay fix): logs how many game state objects exist and whether the first
+	// one, which the old code used, is the live one.
+	void LogGameStateCopies(UObject* LiveGameState);
 
 	// Chat. Resolved apart from the vote exports: if any is missing only the chat panel is off.
 	// ResolveChatExports() must succeed before the other three are called.

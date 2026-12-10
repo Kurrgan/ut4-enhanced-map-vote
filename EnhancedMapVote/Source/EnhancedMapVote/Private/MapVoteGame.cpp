@@ -92,6 +92,129 @@ namespace MapVoteGame
 		return Class && FindField<UProperty>(Class, Prop) != nullptr;
 	}
 
+	namespace
+	{
+		bool IsInside(UObject* Object, UObject* World)
+		{
+			if (!Object || !World || Object->IsPendingKill())
+			{
+				return false;
+			}
+			for (UObject* Outer = Object->GetOuter(); Outer; Outer = Outer->GetOuter())
+			{
+				if (Outer == World)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+	}
+
+	UObject* FMatchFinder::FindLocalPlayer()
+	{
+		if (UObject* Player = LocalPlayer.Get())
+		{
+			return Player;
+		}
+		const double Now = FPlatformTime::Seconds();
+		UClass* Class = Now - LastScan >= 1.0 ? FindNativeClass(TEXT("UTLocalPlayer")) : nullptr;
+		if (!Class)
+		{
+			return nullptr;
+		}
+		LastScan = Now;
+		UObject* Player = FindLiveInstance(Class);
+		LocalPlayer = Player;
+		++Scans;
+		if (Scans <= 20 || Scans % 100 == 0)  // TEMPORARY count: it should stay very low
+		{
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("temp: local player search %d: %s"), Scans, Player ? TEXT("found") : TEXT("not found"));
+		}
+		return Player;
+	}
+
+	FLiveMatch FMatchFinder::Find()
+	{
+		FLiveMatch Match;
+		Match.LocalPlayer = FindLocalPlayer();
+		UObject* World = ReadObject(ReadObject(Match.LocalPlayer, TEXT("ViewportClient")), TEXT("World"));
+		UObject* State = ReadObject(World, TEXT("GameState"));
+		UClass* StateClass = FindNativeClass(TEXT("UTGameState"));
+		if (State && StateClass && State->IsA(StateClass) && !State->IsPendingKill())
+		{
+			Match.GameState = State;
+		}
+
+		// an instant replay briefly gives the local player a controller of the replay world
+		UObject* Current = ReadObject(Match.LocalPlayer, TEXT("PlayerController"));
+		const bool bCurrentIsLive = IsInside(Current, World);
+		if (bCurrentIsLive)
+		{
+			LastController = Current;
+		}
+		UObject* Kept = LastController.Get();
+		Match.Controller = IsInside(Kept, World) ? Kept : nullptr;
+		Match.PlayerState = ReadObject(Match.Controller, TEXT("PlayerState"));
+
+		const int32 Source = !Match.Controller ? 0 : bCurrentIsLive ? 1 : 2;
+		if (World && Source != ControllerSource)  // TEMPORARY log
+		{
+			ControllerSource = Source;
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("temp: player controller: %s"),
+				Source == 0 ? TEXT("none in the live world") : Source == 1 ? TEXT("current") : TEXT("last good one (the current one is elsewhere)"));
+		}
+		return Match;
+	}
+
+	bool CheckMatchProperties()
+	{
+		struct FField { const TCHAR* Class; const TCHAR* Property; };
+		const FField Fields[] = {
+			{ TEXT("LocalPlayer"), TEXT("ViewportClient") },
+			{ TEXT("GameViewportClient"), TEXT("World") },
+			{ TEXT("World"), TEXT("GameState") },
+			{ TEXT("Player"), TEXT("PlayerController") },
+			{ TEXT("Controller"), TEXT("PlayerState") },
+		};
+		int32 Found = 0;
+		for (const FField& F : Fields)
+		{
+			if (HasProperty(FindNativeClass(F.Class), F.Property))
+			{
+				++Found;
+			}
+			else
+			{
+				UE_LOG(LogEnhancedMapVote, Warning, TEXT("match: field %s.%s not found"), F.Class, F.Property);
+			}
+		}
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("match fields: %d of %d found"), Found, (int32)ARRAY_COUNT(Fields));
+		return Found == (int32)ARRAY_COUNT(Fields);
+	}
+
+	void LogGameStateCopies(UObject* LiveGameState)
+	{
+		UClass* Class = FindNativeClass(TEXT("UTGameState"));
+		if (!Class)
+		{
+			return;
+		}
+		int32 Count = 0;
+		UObject* First = nullptr;
+		for (TObjectIterator<UObject> It; It; ++It)
+		{
+			UObject* Obj = *It;
+			if (Obj->IsA(Class) && !Obj->HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject) && !Obj->IsPendingKill())
+			{
+				First = First ? First : Obj;
+				++Count;
+			}
+		}
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("temp: %d game state object(s); first is live: %s"), Count,
+			!LiveGameState ? TEXT("no live one") : First == LiveGameState ? TEXT("yes") : TEXT("no"));
+	}
+
 	// x64 MSVC member functions take `this` in the first argument register, so a plain function pointer with the
 	// object first calls the exported entry directly. By-value TSharedRef parameters follow the same rules on both
 	// sides (caller makes the copy, callee destroys it).
