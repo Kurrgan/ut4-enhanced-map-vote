@@ -73,9 +73,6 @@ public:
 	// each tier the starred maps lead. Public for the self-test.
 	static TArray<const FMapVoteEntry*> Rank(const TArray<FMapVoteEntry>& Sorted, const FString& NormQuery, const TArray<FString>& Favorites);
 
-	// Interface scale for a screen height in pixels: 1.00 at 1080p, 1.15 at 1440p, 1.41 at 4K.
-	static float ScaleForHeight(float PixelHeight);
-
 private:
 	void RebuildList();
 	void ApplyLayout();
@@ -134,6 +131,7 @@ private:
 	FString MyVote;
 	FMapVoteSettings Settings;
 	FVector2D PixelSize = FVector2D(1920.0f, 1080.0f);  // our size on screen, from the last tick
+	float BoxScale = 1.0f;  // what UT's container already scales us by, from the last tick
 	int32 Columns = 3;       // compact list
 	float RowWidth = 600.0f; // compact list, in slate units
 	float TileWidth = 266.0f; // thumbnails

@@ -72,8 +72,10 @@ namespace MapVoteGame
 	bool ResolveExports();
 	void OpenMapVote(UObject* LocalPlayer, UObject* GameState);
 	void RegisterVote(UObject* PlayerState, UObject* MapInfo);
+	// These two are UUTGameViewportClient's: the object passed must be one (IsUTViewport).
 	void AddViewportWidgetContent(UObject* GameViewportClient, TSharedRef<SWidget> Widget, int32 ZOrder);
 	void RemoveViewportWidgetContent(UObject* GameViewportClient, TSharedRef<SWidget> Widget);
+	bool IsUTViewport(UObject* Object);
 
 	// Compares the compiled size of every Slate struct we hand to the engine with the size the running game reports
 	// through reflection. A mismatch means our headers differ from build 3525360: the caller must not open our UI.

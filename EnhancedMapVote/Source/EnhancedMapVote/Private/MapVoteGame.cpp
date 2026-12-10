@@ -250,13 +250,14 @@ namespace MapVoteGame
 	bool ResolveExports()
 	{
 		const wchar_t* UT = L"UE4-UnrealTournament-Win64-Shipping.dll";
-		const wchar_t* Engine = L"UE4-Engine-Win64-Shipping.dll";
 		POpenMapVote = (FOpenMapVote)Export(UT, "?OpenMapVote@UUTLocalPlayer@@UEAAXPEAVAUTGameState@@@Z");
 		PRegisterVote = (FRegisterVote)Export(UT, "?RegisterVote@AUTPlayerState@@UEAAXPEAVAUTReplicatedMapInfo@@@Z");
-		PAddViewportWidgetContent = (FAddViewportWidgetContent)Export(Engine,
-			"?AddViewportWidgetContent@UGameViewportClient@@UEAAXV?$TSharedRef@VSWidget@@$0A@@@H@Z");
-		PRemoveViewportWidgetContent = (FRemoveViewportWidgetContent)Export(Engine,
-			"?RemoveViewportWidgetContent@UGameViewportClient@@UEAAXV?$TSharedRef@VSWidget@@$0A@@@@Z");
+		// UT's overrides, not the engine's: they put the widget in UT's own container, in order with its menus,
+		// message boxes and notices
+		PAddViewportWidgetContent = (FAddViewportWidgetContent)Export(UT,
+			"?AddViewportWidgetContent@UUTGameViewportClient@@UEAAXV?$TSharedRef@VSWidget@@$0A@@@H@Z");
+		PRemoveViewportWidgetContent = (FRemoveViewportWidgetContent)Export(UT,
+			"?RemoveViewportWidgetContent@UUTGameViewportClient@@UEAAXV?$TSharedRef@VSWidget@@$0A@@@@Z");
 		const bool bOk = POpenMapVote && PRegisterVote && PAddViewportWidgetContent && PRemoveViewportWidgetContent;
 		UE_LOG(LogEnhancedMapVote, Log, TEXT("exports %s (open %d, vote %d, add %d, remove %d)"), bOk ? TEXT("ok") : TEXT("MISSING"),
 			POpenMapVote != nullptr, PRegisterVote != nullptr,
@@ -311,6 +312,12 @@ namespace MapVoteGame
 		PProcessEvent(Actor, F, Block.GetData());
 		Slot->~FString();
 		return true;
+	}
+
+	bool IsUTViewport(UObject* Object)
+	{
+		UClass* Class = FindNativeClass(TEXT("UTGameViewportClient"));
+		return Object && Class && Object->IsA(Class);
 	}
 
 	void OpenMapVote(UObject* LocalPlayer, UObject* GameState) { POpenMapVote(LocalPlayer, GameState); }

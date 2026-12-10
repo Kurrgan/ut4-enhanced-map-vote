@@ -13,6 +13,7 @@
 #include "ChatFeed.h"
 #include "PlayerList.h"
 #include "StockDialog.h"
+#include "Rules.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogEnhancedMapVote, Log, All);
 DEFINE_LOG_CATEGORY(LogEnhancedMapVote);
@@ -21,7 +22,9 @@ using namespace MapVoteGame;
 
 namespace
 {
-	const int32 WindowZOrder = 250;  // above UT dialogs (UUTLocalPlayer::OpenDialog uses 200)
+	// Inside UT's container: above the stock vote window (200), below message boxes (255), the login window (500) and
+	// notices (10000).
+	const int32 WindowZOrder = 210;
 
 	void SelfTestSearch()
 	{
@@ -70,7 +73,7 @@ namespace
 		// no search: the starred map leads; searching: a better match still comes before a starred weaker one
 		const bool bOrderOk = Order(TEXT("")) == TEXT("Orchid Chill Deck") && Order(TEXT("ch")) == TEXT("Chill Orchid");
 		UE_LOG(LogEnhancedMapVote, Log, TEXT("favorite order self-test: %s; scale at 1080/1440/2160: %.2f %.2f %.2f"), bOrderOk ? TEXT("passed") : TEXT("FAILED"),
-			SMapVoteWindow::ScaleForHeight(1080.0f), SMapVoteWindow::ScaleForHeight(1440.0f), SMapVoteWindow::ScaleForHeight(2160.0f));
+			Rules::ScaleForHeight(1080.0f), Rules::ScaleForHeight(1440.0f), Rules::ScaleForHeight(2160.0f));
 	}
 }
 
@@ -269,7 +272,7 @@ private:
 	void OpenWindow(UObject* LocalPlayer, UObject* GameState)
 	{
 		UObject* Viewport = ReadObject(LocalPlayer, TEXT("ViewportClient"));
-		if (!Viewport)
+		if (!IsUTViewport(Viewport))
 		{
 			return;
 		}

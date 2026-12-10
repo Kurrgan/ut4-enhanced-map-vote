@@ -7,6 +7,7 @@
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SScrollBar.h"
 #include "ChatFeed.h"
+#include "Rules.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/Input/SButton.h"
@@ -90,7 +91,7 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 	FontTile = Lato(true, 18);
 	FontStar = Lato(true, 24);
 
-	// one opaque panel over the whole screen: it hides the stock window, whose mouse cursor and input mode we use
+	// one opaque panel over UT's whole 16:9 box: it hides the stock window, whose mouse cursor and input mode we use
 	ChildSlot
 	[
 			SNew(SDPIScaler)
@@ -581,19 +582,14 @@ EVisibility SMapVoteWindow::ChatUnavailableVisibility() const
 	return bChatAvailable ? EVisibility::Collapsed : EVisibility::Visible;
 }
 
-float SMapVoteWindow::ScaleForHeight(float PixelHeight)
-{
-	return FMath::Clamp(FMath::Sqrt(FMath::Max(PixelHeight, 1.0f) / 1080.0f), 0.8f, 2.0f);
-}
-
 float SMapVoteWindow::UiScale() const
 {
-	return ScaleForHeight(PixelSize.Y);
+	return Rules::ScalerInBox(PixelSize.Y, BoxScale);
 }
 
 void SMapVoteWindow::ApplyLayout()
 {
-	const float Width = PixelSize.X / UiScale() - 2.0f * PanelPadX - (Settings.bShowChat ? SideWidth : 0.0f);
+	const float Width = PixelSize.X / Rules::ScaleForHeight(PixelSize.Y) - 2.0f * PanelPadX - (Settings.bShowChat ? SideWidth : 0.0f);
 	Columns = FMath::Max(1, FMath::FloorToInt((Width + ColumnGap) / (MinRowWidth + ColumnGap)));
 	RowWidth = FMath::FloorToFloat((Width - (Columns - 1) * ColumnGap) / Columns) - 1.0f;
 	const int32 Tiles = FMath::Max(1, FMath::FloorToInt((Width + ColumnGap) / (TileMinWidth + ColumnGap)));
@@ -606,6 +602,7 @@ void SMapVoteWindow::Tick(const FGeometry& AllottedGeometry, const double InCurr
 	if (Now.X > 1.0f && Now.Y > 1.0f && !Now.Equals(PixelSize, 0.5f))
 	{
 		PixelSize = Now;
+		BoxScale = AllottedGeometry.Scale;
 		ApplyLayout();
 		RebuildList();
 	}
