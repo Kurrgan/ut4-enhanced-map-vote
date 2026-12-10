@@ -11,6 +11,9 @@ not been tried on a hub. Versions use three numbers from 0.2.0 on; the first rel
 **Next step: hub trial (user).** 0.2.1 (one `Close` button, `MAP VOTE` reopens our window) passed in the test client
 and is the current release. Open request: thumbnails for nominated maps in thumbnail view.
 
+**In progress (from 2026-12-09), on branch `dev`:** fixes for an outside review of 0.2.3. See
+`docs/review-fixes-progress.md`.
+
 ## Goal (from the user)
 
 On the user's hub, the stock vote window shows large thumbnails sorted alphabetically. Most players lack most map
