@@ -12,7 +12,7 @@ not been tried on a hub. Versions use three numbers from 0.2.0 on; the first rel
 and is the current release. Open request: thumbnails for nominated maps in thumbnail view.
 
 **0.2.4 (2026-12-09):** fixes for an outside review of 0.2.3, passed in the test client and on a hub. See
-`docs/review-fixes-progress.md`.
+`docs/review-fixes-findings.md`.
 
 ## Goal (from the user)
 
@@ -343,7 +343,7 @@ fine for now and may be tweaked later (user).
   SHA256 `4F1A5C22...B9769273`, DLL `5A25E63A...FDA1E1413`). Tag `v0.2.3`, GitHub release (user asked).
 
 ## Release 0.2.4 (2026-12-09)
-- Review fixes (`docs/review-fixes-progress.md`), passed in the test client and on a hub (user). The temporary log
+- Review fixes (`docs/review-fixes-findings.md`), passed in the test client and on a hub (user). The temporary log
   lines were removed after the hub test; that build passed the static checks and offline tests and was not run in a
   game. `build/release/EnhancedMapVote-0.2.4.zip` (zip SHA256 `FEAE033F...252A39FA`, DLL `A593C0E1...E3FE6D98`).
   Tag `v0.2.4`, GitHub release (user asked).

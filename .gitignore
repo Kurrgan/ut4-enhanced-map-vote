@@ -2,6 +2,3 @@
 *.pdb
 *.dll
 
-
-# Local notes, not for the repo
-docs/mapvote-review-response.md
