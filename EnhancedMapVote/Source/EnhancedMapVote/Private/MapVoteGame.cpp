@@ -128,11 +128,6 @@ namespace MapVoteGame
 		LastScan = Now;
 		UObject* Player = FindLiveInstance(Class);
 		LocalPlayer = Player;
-		++Scans;
-		if (Scans <= 20 || Scans % 100 == 0)  // TEMPORARY count: it should stay very low
-		{
-			UE_LOG(LogEnhancedMapVote, Log, TEXT("temp: local player search %d: %s"), Scans, Player ? TEXT("found") : TEXT("not found"));
-		}
 		return Player;
 	}
 
@@ -158,14 +153,6 @@ namespace MapVoteGame
 		UObject* Kept = LastController.Get();
 		Match.Controller = IsInside(Kept, World) ? Kept : nullptr;
 		Match.PlayerState = ReadObject(Match.Controller, TEXT("PlayerState"));
-
-		const int32 Source = !Match.Controller ? 0 : bCurrentIsLive ? 1 : 2;
-		if (World && Source != ControllerSource)  // TEMPORARY log
-		{
-			ControllerSource = Source;
-			UE_LOG(LogEnhancedMapVote, Log, TEXT("temp: player controller: %s"),
-				Source == 0 ? TEXT("none in the live world") : Source == 1 ? TEXT("current") : TEXT("last good one (the current one is elsewhere)"));
-		}
 		return Match;
 	}
 
@@ -193,28 +180,6 @@ namespace MapVoteGame
 		}
 		UE_LOG(LogEnhancedMapVote, Log, TEXT("match fields: %d of %d found"), Found, (int32)ARRAY_COUNT(Fields));
 		return Found == (int32)ARRAY_COUNT(Fields);
-	}
-
-	void LogGameStateCopies(UObject* LiveGameState)
-	{
-		UClass* Class = FindNativeClass(TEXT("UTGameState"));
-		if (!Class)
-		{
-			return;
-		}
-		int32 Count = 0;
-		UObject* First = nullptr;
-		for (TObjectIterator<UObject> It; It; ++It)
-		{
-			UObject* Obj = *It;
-			if (Obj->IsA(Class) && !Obj->HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject) && !Obj->IsPendingKill())
-			{
-				First = First ? First : Obj;
-				++Count;
-			}
-		}
-		UE_LOG(LogEnhancedMapVote, Log, TEXT("temp: %d game state object(s); first is live: %s"), Count,
-			!LiveGameState ? TEXT("no live one") : First == LiveGameState ? TEXT("yes") : TEXT("no"));
 	}
 
 	// x64 MSVC member functions take `this` in the first argument register, so a plain function pointer with the

@@ -49,16 +49,10 @@ namespace MapVoteGame
 		TWeakObjectPtr<UObject> LocalPlayer;
 		TWeakObjectPtr<UObject> LastController;  // the last controller seen inside the live world
 		double LastScan = -1000.0;
-		int32 Scans = 0;
-		int32 ControllerSource = -1;  // for the log: 0 none, 1 the player's current one, 2 the last good one
 	};
 
 	// Whether the running game has every property FMatchFinder reads. Call once the UT classes exist.
 	bool CheckMatchProperties();
-
-	// TEMPORARY (until the hub test of the replay fix): logs how many game state objects exist and whether the first
-	// one, which the old code used, is the live one.
-	void LogGameStateCopies(UObject* LiveGameState);
 
 	// Chat. Resolved apart from the vote exports: if any is missing only the chat panel is off.
 	// ResolveChatExports() must succeed before the other three are called.

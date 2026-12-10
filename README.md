@@ -6,7 +6,8 @@ each vote has the same weight. Players without the plugin continue to see the or
 
 ## Features
 
-- A full-screen window that changes its size with your screen resolution
+- A window that changes its size with your screen resolution. It fills a 16:9 screen. On other screen shapes, a
+  strip stays free below it or to the right of it.
 - A search box that accepts part of a map name, or some of its letters in order. The console key (the backtick) does
   not type into the box.
 - A list of the maps that have votes, with the vote counts
@@ -21,7 +22,7 @@ each vote has the same weight. Players without the plugin continue to see the or
   `(spec)` to a spectator.
 - A `Hide chat` button that hides the chat and the player list and gives the space to the maps. While chat is
   hidden, the button counts the new lines.
-- A `Close` button that shows the original window instead
+- A `Close` button, and the Escape key, that show the original window instead
 - The `MAP VOTE` button in the game menu brings the plugin window back, over the original one
 
 The plugin saves your view and your starred maps in the `[EnhancedMapVote]` section of this file:
@@ -42,7 +43,7 @@ The plugin includes a DLL (a program file) that runs inside the game. Install it
 SHA256 values (file fingerprints) are in the release notes. You can compare them with your files.
 
 1. Close the game.
-2. Download `EnhancedMapVote-0.2.3.zip` from the [releases page](../../releases).
+2. Download `EnhancedMapVote-0.2.4.zip` from the [releases page](../../releases).
 3. Extract the zip into the `UnrealTournament\Plugins` folder of the game. The default location is
    `C:\Program Files\UnrealTournament\UnrealTournament\Plugins`.
 4. Make sure that the file `Plugins\EnhancedMapVote\EnhancedMapVote.uplugin` exists.
@@ -52,14 +53,19 @@ To remove the plugin, close the game and delete the `Plugins\EnhancedMapVote` fo
 
 ## Status
 
-Version 0.2.3 is a test release. The chat panel no longer shows the server's welcome text (MOTD); a hub put its
-markup in the chat. This was checked on a public hub. The window opens with map pictures when you have no saved
-view. The maps that have
-votes show as pictures in that view, and the final round always uses it. The package name no longer shows after a map
-title in the compact list. The console key does not type into the search box. These changes passed tests in a separate
-copy of the game on 2026-12-06, and are not yet tested on a public server. An earlier version worked on a
-public game server with 255 maps at 4K resolution. The `(spec)` mark is not yet seen in a game. Tests continue.
-[`plan.md`](plan.md) holds the work notes.
+Version 0.2.4 fixes these problems:
+
+- In modes with instant replay, the window sometimes did not open for the vote.
+- The window covered the game's message boxes and notices.
+- Escape did not close the window.
+- While the window was open, the console did not show your command history.
+- A player's chat line that held `<UT.` was hidden.
+- Some map pictures did not appear when they finished loading late.
+- In modes with instant replay, the player list showed an extra spectator named `Player`.
+- The plugin searched the game's objects much more often than it needed to.
+
+It passed tests in a separate copy of the game and on a public hub on 2026-12-09. [`plan.md`](plan.md) holds the
+work notes.
 
 ## Build
 

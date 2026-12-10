@@ -1,9 +1,10 @@
-EnhancedMapVote 0.2.3 (test release)
-====================================
+EnhancedMapVote 0.2.4
+=====================
 
 A replacement for the end-of-match map vote window in Unreal Tournament 4.
 
-  * Full screen, sized to your resolution.
+  * Sized to your resolution. It fills a 16:9 screen; other screen shapes keep a free
+    strip below or to the right.
   * Search box: type part of a map name. Capitals and punctuation do not matter, and
     letters in order also match (for example "fce" finds Face). The console key (the
     backtick) does not type into the box.
@@ -21,8 +22,8 @@ A replacement for the end-of-match map vote window in Unreal Tournament 4.
     the space to the maps and counts new lines.
   * A player list next to the chat, grouped by team in team games, with (admin) and
     (spec) marks. It hides with the chat.
-  * "Close" shows the normal window instead. To get this window back, close the
-    normal one too, then use MAP VOTE in the game menu.
+  * "Close" or the Escape key shows the normal window instead. To get this window
+    back, close the normal one too, then use MAP VOTE in the game menu.
 
 If you send chat lines too quickly, the game drops them without a message (the normal
 chat does the same). Wait a few seconds. A line starting with "/" is sent as chat, not
@@ -69,10 +70,8 @@ Before you install
 ------------------
 * This is a program file (DLL) that runs inside the game. Install it only if you trust
   where you got it. Compare the checksum below.
-* It is a test release. It was tried in a test copy of the game. An earlier version
-  was tried briefly on a hub; the chat, the player list and the new button behavior
-  were not. Not yet tried
-  much: spectating, full servers, many screen shapes, and long play sessions.
+* It was tried in a test copy of the game and on a hub. Not yet tried much:
+  spectating, full servers, many screen shapes, and long play sessions.
 
 
 Checksum

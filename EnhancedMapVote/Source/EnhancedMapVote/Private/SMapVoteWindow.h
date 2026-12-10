@@ -122,7 +122,6 @@ private:
 	FOnMapVoteChat OnChat;
 	FIsConsoleOpen ConsoleOpen;
 	bool bGaveKeyboardToConsole = false;
-	int32 KeyboardHandovers = 0;  // TEMPORARY, for the log
 
 	TSharedPtr<SBox> ChatColumn;
 	TSharedPtr<SScrollBox> ChatScroll;
@@ -172,7 +171,6 @@ private:
 	FString LastNominatedSignature;
 	FString DrawnPictures;                // which entries had their picture at the last picture check that redrew
 	double LastPictureRedraw = -1000.0;
-	int32 PictureRedraws = 0;             // TEMPORARY, for the log
 	bool bFinalRound = false;
 	bool bEscapeDown = false;  // we saw Escape go down, so its release is ours
 };

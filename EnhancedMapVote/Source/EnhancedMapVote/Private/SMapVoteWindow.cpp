@@ -17,8 +17,6 @@
 #include "InputCoreTypes.h"
 #include "Misc/Paths.h"
 
-DECLARE_LOG_CATEGORY_EXTERN(LogEnhancedMapVote, Log, All);
-
 namespace
 {
 	FSlateBrush ColorBrush(const FLinearColor& Color)
@@ -610,11 +608,6 @@ void SMapVoteWindow::YieldKeyboardToConsole()
 	const bool bGameHasIt = Focused.IsValid() && Focused->GetType() == FName(TEXT("SViewport"));
 	if (bOpen && !bGameHasIt)
 	{
-		if (++KeyboardHandovers <= 20)  // TEMPORARY log
-		{
-			UE_LOG(LogEnhancedMapVote, Log, TEXT("temp: console open with the keyboard on %s; given to the game"),
-				Focused.IsValid() ? *Focused->GetType().ToString() : TEXT("nothing"));
-		}
 		FSlateApplication::Get().SetAllUserFocusToGameViewport(EFocusCause::SetDirectly);
 		bGaveKeyboardToConsole = true;
 	}
@@ -855,12 +848,9 @@ void SMapVoteWindow::CheckLatePictures()
 		return;
 	}
 	FString Pictures;
-	int32 Loaded = 0;
 	for (const FMapVoteEntry& E : Entries)
 	{
-		const bool bLoaded = E.Screenshot.IsValid();
-		Pictures.AppendChar(bLoaded ? TEXT('1') : TEXT('0'));
-		Loaded += bLoaded ? 1 : 0;
+		Pictures.AppendChar(E.Screenshot.IsValid() ? TEXT('1') : TEXT('0'));
 	}
 	const double Now = FPlatformTime::Seconds();
 	if (!Rules::PictureRedrawDue(Pictures != DrawnPictures, Now, LastPictureRedraw))
@@ -871,11 +861,6 @@ void SMapVoteWindow::CheckLatePictures()
 	LastPictureRedraw = Now;
 	LastListSignature.Empty();
 	LastNominatedSignature.Empty();
-	++PictureRedraws;
-	if (PictureRedraws <= 10 || PictureRedraws % 25 == 0)  // TEMPORARY log
-	{
-		UE_LOG(LogEnhancedMapVote, Log, TEXT("temp: picture redraw %d: %d of %d pictures loaded"), PictureRedraws, Loaded, Entries.Num());
-	}
 }
 
 void SMapVoteWindow::FocusSearch()

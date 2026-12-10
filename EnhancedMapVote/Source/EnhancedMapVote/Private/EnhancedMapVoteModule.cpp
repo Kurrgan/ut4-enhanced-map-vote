@@ -128,7 +128,6 @@ private:
 		{
 			LastMatchState = MatchState;
 			UE_LOG(LogEnhancedMapVote, Log, TEXT("match state %s"), *MatchState.ToString());
-			LogGameStateCopies(GameState);  // TEMPORARY
 		}
 		if (!GameState || MatchState != FName(TEXT("MapVoteHappening")))
 		{
