@@ -81,6 +81,7 @@ public:
 
 private:
 	void RebuildList();
+	void CheckLatePictures();
 	void ApplyLayout();
 	float UiScale() const;
 	bool IsFavorite(const FString& Package) const;
@@ -163,6 +164,9 @@ private:
 	FSlateFontInfo FontTitle, FontTimer, FontLabel, FontRow, FontRowSmall, FontTile, FontStar, FontChatName, FontTag, FontGroup;
 	FString LastListSignature;
 	FString LastNominatedSignature;
+	FString DrawnPictures;                // which entries had their picture at the last picture check that redrew
+	double LastPictureRedraw = -1000.0;
+	int32 PictureRedraws = 0;             // TEMPORARY, for the log
 	bool bFinalRound = false;
 	bool bEscapeDown = false;  // we saw Escape go down, so its release is ours
 };

@@ -17,6 +17,8 @@
 #include "InputCoreTypes.h"
 #include "Misc/Paths.h"
 
+DECLARE_LOG_CATEGORY_EXTERN(LogEnhancedMapVote, Log, All);
+
 namespace
 {
 	FSlateBrush ColorBrush(const FLinearColor& Color)
@@ -800,15 +802,49 @@ void SMapVoteWindow::Update(const TArray<FMapVoteEntry>& NewEntries, int32 Secon
 			NomSig += FString::Printf(TEXT("%s=%d,"), *E.Package, E.Votes);
 		}
 	}
+	CheckLatePictures();
 	if (ListSig != LastListSignature)
 	{
 		LastListSignature = ListSig;
 		RebuildList();
 	}
+	// (an emptied signature, from CheckLatePictures, redraws too)
 	if (NomSig != LastNominatedSignature)
 	{
 		LastNominatedSignature = NomSig;
 		RebuildNominated();
+	}
+}
+
+// A map's picture can finish loading after its tile was drawn. When that happens, forget what was drawn so Update
+// redraws both the list and the nominated strip. The compact view shows no pictures.
+void SMapVoteWindow::CheckLatePictures()
+{
+	if (!UseThumbnails())
+	{
+		return;
+	}
+	FString Pictures;
+	int32 Loaded = 0;
+	for (const FMapVoteEntry& E : Entries)
+	{
+		const bool bLoaded = E.Screenshot.IsValid();
+		Pictures.AppendChar(bLoaded ? TEXT('1') : TEXT('0'));
+		Loaded += bLoaded ? 1 : 0;
+	}
+	const double Now = FPlatformTime::Seconds();
+	if (!Rules::PictureRedrawDue(Pictures != DrawnPictures, Now, LastPictureRedraw))
+	{
+		return;
+	}
+	DrawnPictures = Pictures;
+	LastPictureRedraw = Now;
+	LastListSignature.Empty();
+	LastNominatedSignature.Empty();
+	++PictureRedraws;
+	if (PictureRedraws <= 10 || PictureRedraws % 25 == 0)  // TEMPORARY log
+	{
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("temp: picture redraw %d: %d of %d pictures loaded"), PictureRedraws, Loaded, Entries.Num());
 	}
 }
 
