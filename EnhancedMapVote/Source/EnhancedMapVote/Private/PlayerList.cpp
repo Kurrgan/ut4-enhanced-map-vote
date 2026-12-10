@@ -10,7 +10,9 @@ namespace PlayerList
 		TArray<FPlayerRow> Rows;
 		for (UObject* State : MapVoteGame::ReadObjectArray(GameState, TEXT("PlayerArray")))
 		{
-			if (!State || State->IsPendingKill() || MapVoteGame::ReadBool(State, TEXT("bIsInactive")))
+			// bIsDemoRecording: the hidden spectator that records an instant replay, not a person
+			if (!State || State->IsPendingKill() || MapVoteGame::ReadBool(State, TEXT("bIsInactive"))
+				|| MapVoteGame::ReadBool(State, TEXT("bIsDemoRecording")))
 			{
 				continue;
 			}
@@ -88,6 +90,7 @@ namespace PlayerList
 			{ TEXT("UTPlayerState"), TEXT("bIsRconAdmin") },
 			{ TEXT("UTPlayerState"), TEXT("bOnlySpectator") },
 			{ TEXT("UTPlayerState"), TEXT("bIsInactive") },
+			{ TEXT("UTPlayerState"), TEXT("bIsDemoRecording") },
 			{ TEXT("UTPlayerState"), TEXT("bIsABot") },
 			{ TEXT("UTTeamInfo"), TEXT("TeamIndex") },
 		};

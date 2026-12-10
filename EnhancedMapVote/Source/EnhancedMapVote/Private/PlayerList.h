@@ -19,7 +19,8 @@ struct FPlayerRow
 
 namespace PlayerList
 {
-	// The current players of a UTGameState, in display order. Inactive (disconnected) entries are left out.
+	// The current players of a UTGameState, in display order. Inactive (disconnected) entries and the replay
+	// recorder's spectator are left out.
 	TArray<FPlayerRow> Read(UObject* GameState, UObject* MyPlayerState);
 
 	// Players first, by team and then name; spectators last, by name.
