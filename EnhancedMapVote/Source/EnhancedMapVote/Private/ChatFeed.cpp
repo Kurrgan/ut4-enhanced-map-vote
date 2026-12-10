@@ -7,24 +7,6 @@ namespace
 {
 	const int32 MaxStringLen = 4096;  // UT clamps chat to 384; anything far beyond that is not a chat string
 
-	// ChatDestinations in the mirror's UTATypes.h
-	const TCHAR* const KnownTypes[] = {
-		TEXT("CHAT_Local"), TEXT("CHAT_Team"), TEXT("CHAT_System"), TEXT("CHAT_MOTD"), TEXT("CHAT_Whisper"),
-		TEXT("CHAT_Lobby"), TEXT("CHAT_Global"), TEXT("CHAT_Match"), TEXT("CHAT_Friends"),
-	};
-
-	bool IsKnownType(FName Type)
-	{
-		for (const TCHAR* Name : KnownTypes)
-		{
-			if (Type == FName(Name))  // compares two integers; safe even if Type were not really a name
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
 	// Stock chat renders rich text such as "<UT.Font.NormalText.Tiny.Bold.Gold>text</>" (hub MOTDs use it). Our panel
 	// is plain text, so drop the tags, keep the words, and squeeze runs of blank lines.
 	FString StripMarkup(const FString& In)
@@ -97,26 +79,29 @@ void FChatFeed::Unsubscribe()
 
 void FChatFeed::Receive(UUTLocalPlayer* LocalPlayer, TSharedPtr<FStoredChatMessage> Message)
 {
-	if (bBroken || !Message.IsValid())
+	if (Gate.bBroken || !Message.IsValid())
 	{
 		return;
 	}
 	// Check before reading any string. An unknown type is accepted once real messages have passed.
-	const bool bPlausible = LooksLikeString(Message->Sender) && LooksLikeString(Message->Message)
-		&& (Passed > 0 || IsKnownType(Message->Type));
-	if (!bPlausible)
+	const bool bStringsOk = LooksLikeString(Message->Sender) && LooksLikeString(Message->Message);
+	const FName Type = Message->Type;
+	// comparing names compares two integers; safe even if Type were not really a name
+	const bool bKnownType = Rules::IsKnownChatType([Type](const wchar_t* Name) { return Type == FName(Name); });
+	if (!Gate.Admit(bStringsOk, bKnownType))
 	{
-		++Failed;
-		bBroken = Passed == 0 && Failed >= 3;
-		UE_LOG(LogEnhancedMapVote, Warning, TEXT("chat message failed the layout check (%d)%s"), Failed,
-			bBroken ? TEXT("; chat panel off for this session") : TEXT(""));
+		UE_LOG(LogEnhancedMapVote, Warning, TEXT("chat message failed the layout check (%d)%s"), Gate.Failed,
+			Gate.bBroken ? TEXT("; chat panel off for this session") : TEXT(""));
 		return;
 	}
-	// The server's welcome text is not shown in our panel. A hub may send it as CHAT_MOTD or in another type (seen on
-	// a live hub, 2026-12-06: it arrived as plain lines with rich-text markup), so also drop anything carrying
-	// UT font markup, which we cannot draw anyway. Dropped lines are logged with their type.
-	const bool bMotdType = Message->Type == FName(TEXT("CHAT_MOTD"));
-	if (bMotdType || Message->Message.Contains(TEXT("<UT.")))
+	if (Gate.Passed == 1)
+	{
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("chat feed: first message passed the layout check"));
+	}
+	// The server's welcome text is not shown in our panel (Rules::DropChatLine). Dropped lines are logged with their
+	// type.
+	if (Rules::DropChatLine(Type == FName(TEXT("CHAT_MOTD")), Message->Message.Contains(TEXT("<UT.")), *Message->Sender,
+		Message->bMyChat))
 	{
 		++Dropped;
 		if (Dropped <= 10)
@@ -125,10 +110,6 @@ void FChatFeed::Receive(UUTLocalPlayer* LocalPlayer, TSharedPtr<FStoredChatMessa
 				*Message->Type.ToString(), Message->Message.Len(), *Message->Message.Left(60).Replace(TEXT("\n"), TEXT(" ")));
 		}
 		return;
-	}
-	if (++Passed == 1)
-	{
-		UE_LOG(LogEnhancedMapVote, Log, TEXT("chat feed: first message passed the layout check"));
 	}
 	const FChatLine Line = Format(Message->Type, Message->Sender, Message->Message, Message->Color, Message->bMyChat,
 		Message->TeamNum);

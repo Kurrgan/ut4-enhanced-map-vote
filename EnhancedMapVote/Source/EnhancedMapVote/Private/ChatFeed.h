@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "UObject/WeakObjectPtr.h"
 #include "ChatTypes.h"
+#include "Rules.h"
 
 DECLARE_DELEGATE_OneParam(FOnChatLine, const FChatLine&);
 
@@ -17,7 +18,7 @@ public:
 	void Unsubscribe();
 	bool IsSubscribed() const { return Player.IsValid(); }
 	// False once messages failed the layout check before any passed: the chat panel must then stay off.
-	bool IsHealthy() const { return !bBroken; }
+	bool IsHealthy() const { return !Gate.bBroken; }
 	const TArray<FChatLine>& GetLines() const { return Lines; }
 
 	FOnChatLine OnLine;
@@ -35,8 +36,6 @@ private:
 	TWeakObjectPtr<UObject> Player;
 	FDelegateHandle Handle;
 	TArray<FChatLine> Lines;
-	int32 Passed = 0;
-	int32 Failed = 0;
+	Rules::FChatGate Gate;
 	int32 Dropped = 0;
-	bool bBroken = false;
 };
