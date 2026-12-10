@@ -279,7 +279,8 @@ private:
 		SAssignNew(Window, SMapVoteWindow)
 			.OnVote(FOnMapVoteChosen::CreateRaw(this, &FEnhancedMapVoteModule::OnVote))
 			.OnClose(FSimpleDelegate::CreateRaw(this, &FEnhancedMapVoteModule::OnClose))
-			.OnChat(FOnMapVoteChat::CreateRaw(this, &FEnhancedMapVoteModule::OnChat));
+			.OnChat(FOnMapVoteChat::CreateRaw(this, &FEnhancedMapVoteModule::OnChat))
+			.ConsoleOpen(FIsConsoleOpen::CreateRaw(this, &FEnhancedMapVoteModule::ConsoleOpen));
 		Window->SetChatHistory(Chat.GetLines());
 		ViewportClient = Viewport;
 		OpenMapVote(LocalPlayer, GameState);  // the stock dialog underneath keeps UT's UI mode and cursor; no-op if open
@@ -323,6 +324,8 @@ private:
 	}
 
 	void OnClose() { Pending = EPending::Close; }
+
+	bool ConsoleOpen() { return IsConsoleOpen(ViewportClient.Get()); }
 
 	FDelegateHandle TickHandle;
 	TSharedPtr<SMapVoteWindow> Window;

@@ -37,6 +37,7 @@ struct FMapVoteEntry
 
 DECLARE_DELEGATE_OneParam(FOnMapVoteChosen, const FString& /*Package*/);
 DECLARE_DELEGATE_TwoParams(FOnMapVoteChat, const FString& /*Text*/, bool /*bTeam*/);
+DECLARE_DELEGATE_RetVal(bool, FIsConsoleOpen);
 
 class SMapVoteWindow : public SCompoundWidget
 {
@@ -45,6 +46,7 @@ public:
 		SLATE_EVENT(FOnMapVoteChosen, OnVote)
 		SLATE_EVENT(FSimpleDelegate, OnClose)
 		SLATE_EVENT(FOnMapVoteChat, OnChat)
+		SLATE_EVENT(FIsConsoleOpen, ConsoleOpen)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
@@ -82,6 +84,7 @@ public:
 private:
 	void RebuildList();
 	void CheckLatePictures();
+	void YieldKeyboardToConsole();
 	void ApplyLayout();
 	float UiScale() const;
 	bool IsFavorite(const FString& Package) const;
@@ -117,6 +120,9 @@ private:
 	FOnMapVoteChosen OnVote;
 	FSimpleDelegate OnClose;
 	FOnMapVoteChat OnChat;
+	FIsConsoleOpen ConsoleOpen;
+	bool bGaveKeyboardToConsole = false;
+	int32 KeyboardHandovers = 0;  // TEMPORARY, for the log
 
 	TSharedPtr<SBox> ChatColumn;
 	TSharedPtr<SScrollBox> ChatScroll;

@@ -76,6 +76,8 @@ namespace MapVoteGame
 	void AddViewportWidgetContent(UObject* GameViewportClient, TSharedRef<SWidget> Widget, int32 ZOrder);
 	void RemoveViewportWidgetContent(UObject* GameViewportClient, TSharedRef<SWidget> Widget);
 	bool IsUTViewport(UObject* Object);
+	// Whether the viewport's console is open. False if the game's function for it was not found.
+	bool IsConsoleOpen(UObject* GameViewportClient);
 
 	// Compares the compiled size of every Slate struct we hand to the engine with the size the running game reports
 	// through reflection. A mismatch means our headers differ from build 3525360: the caller must not open our UI.

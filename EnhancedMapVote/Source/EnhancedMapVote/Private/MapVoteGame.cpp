@@ -242,6 +242,9 @@ namespace MapVoteGame
 		FRemoveChat PRemoveChat = nullptr;
 		FProcessEvent PProcessEvent = nullptr;
 
+		typedef bool (*FConsoleActive)(UObject*);
+		FConsoleActive PConsoleActive = nullptr;  // optional: without it the console keeps its old behaviour
+
 		void* Export(const wchar_t* Module, const char* Decorated)
 		{
 			HMODULE Handle = ::GetModuleHandleW(Module);
@@ -260,6 +263,8 @@ namespace MapVoteGame
 			"?AddViewportWidgetContent@UUTGameViewportClient@@UEAAXV?$TSharedRef@VSWidget@@$0A@@@H@Z");
 		PRemoveViewportWidgetContent = (FRemoveViewportWidgetContent)Export(UT,
 			"?RemoveViewportWidgetContent@UUTGameViewportClient@@UEAAXV?$TSharedRef@VSWidget@@$0A@@@@Z");
+		PConsoleActive = (FConsoleActive)Export(L"UE4-Engine-Win64-Shipping.dll", "?ConsoleActive@UConsole@@UEBA_NXZ");
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("console check %s"), PConsoleActive ? TEXT("ok") : TEXT("MISSING"));
 		const bool bOk = POpenMapVote && PRegisterVote && PAddViewportWidgetContent && PRemoveViewportWidgetContent;
 		UE_LOG(LogEnhancedMapVote, Log, TEXT("exports %s (open %d, vote %d, add %d, remove %d)"), bOk ? TEXT("ok") : TEXT("MISSING"),
 			POpenMapVote != nullptr, PRegisterVote != nullptr,
@@ -320,6 +325,12 @@ namespace MapVoteGame
 	{
 		UClass* Class = FindNativeClass(TEXT("UTGameViewportClient"));
 		return Object && Class && Object->IsA(Class);
+	}
+
+	bool IsConsoleOpen(UObject* Viewport)
+	{
+		UObject* Console = ReadObject(Viewport, TEXT("ViewportConsole"));
+		return Console && PConsoleActive && PConsoleActive(Console);
 	}
 
 	void OpenMapVote(UObject* LocalPlayer, UObject* GameState) { POpenMapVote(LocalPlayer, GameState); }

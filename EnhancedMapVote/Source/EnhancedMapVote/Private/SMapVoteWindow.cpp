@@ -76,6 +76,7 @@ void SMapVoteWindow::Construct(const FArguments& InArgs)
 	OnVote = InArgs._OnVote;
 	OnClose = InArgs._OnClose;
 	OnChat = InArgs._OnChat;
+	ConsoleOpen = InArgs._ConsoleOpen;
 
 	Settings = FMapVoteSettings::Load();
 	ChatBrush = ColorBrush(FLinearColor(1.0f, 1.0f, 1.0f, 1.0f));
@@ -599,8 +600,37 @@ void SMapVoteWindow::ApplyLayout()
 	TileWidth = FMath::FloorToFloat((Width - (Tiles - 1) * ColumnGap) / Tiles) - 1.0f;
 }
 
+// The console reads its keys from the game viewport. If the keyboard sits on part of this window instead, typed
+// letters still get through to the console, but Slate uses the arrow keys to move between widgets, so the command
+// history never opens. So while the console is open the game has the keyboard.
+void SMapVoteWindow::YieldKeyboardToConsole()
+{
+	const bool bOpen = ConsoleOpen.IsBound() && ConsoleOpen.Execute();
+	const TSharedPtr<SWidget> Focused = FSlateApplication::Get().GetKeyboardFocusedWidget();
+	const bool bGameHasIt = Focused.IsValid() && Focused->GetType() == FName(TEXT("SViewport"));
+	if (bOpen && !bGameHasIt)
+	{
+		if (++KeyboardHandovers <= 20)  // TEMPORARY log
+		{
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("temp: console open with the keyboard on %s; given to the game"),
+				Focused.IsValid() ? *Focused->GetType().ToString() : TEXT("nothing"));
+		}
+		FSlateApplication::Get().SetAllUserFocusToGameViewport(EFocusCause::SetDirectly);
+		bGaveKeyboardToConsole = true;
+	}
+	else if (!bOpen && bGaveKeyboardToConsole)
+	{
+		bGaveKeyboardToConsole = false;
+		if (bGameHasIt)  // the console did not hand it back to one of our widgets
+		{
+			FocusSearch();
+		}
+	}
+}
+
 void SMapVoteWindow::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
+	YieldKeyboardToConsole();
 	const FVector2D Now = AllottedGeometry.Size * AllottedGeometry.Scale;
 	if (Now.X > 1.0f && Now.Y > 1.0f && !Now.Equals(PixelSize, 0.5f))
 	{
