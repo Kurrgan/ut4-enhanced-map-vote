@@ -344,6 +344,7 @@ fine for now and may be tweaked later (user).
 
 ## Release 0.2.4 (2026-12-09)
 - Review fixes (`docs/review-fixes-findings.md`), passed in the test client and on a hub (user). The temporary log
-  lines were removed after the hub test; that build passed the static checks and offline tests and was not run in a
-  game. `build/release/EnhancedMapVote-0.2.4.zip` (zip SHA256 `FEAE033F...252A39FA`, DLL `A593C0E1...E3FE6D98`).
+  lines were removed after the hub test; that build passed the static checks and offline tests, and the user has since
+  run it and reports it works (2026-12-10).
+  `build/release/EnhancedMapVote-0.2.4.zip` (zip SHA256 `FEAE033F...252A39FA`, DLL `A593C0E1...E3FE6D98`).
   Tag `v0.2.4`, GitHub release (user asked).
