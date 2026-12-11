@@ -370,3 +370,10 @@ default; the three samples are about 29% smaller than at 512, so about 25 MB for
 - [todo] Collect the hub's maps and extract all of them; put `Thumbnails/` into the release zip (`release/make_zip.py`
   does not yet); decide PNG or JPG (PNG is about 35 MB for 255 maps by the three samples; JPG would need our own
   decoding, since Slate's file loader reads only PNG).
+
+## Release 0.3.0 (2026-12-10, pre-release, from branch `thumbnails`)
+- Thumbnails for maps the player lacks: 329 pictures extracted by the user from their server's paks, all accepted by the
+  plugin's PNG check. `build/release/EnhancedMapVote-0.3.0.zip` (zip SHA256 `4A0A70F2...D4755EE`, DLL
+  `8DE18760...B949EAE5`). Scanned for personal data before upload.
+- This build was not run in a game; the same source (before the version change) passed in the test client with 3
+  pictures. [next] The user tests it on their hub; watch for a stutter at the first vote.

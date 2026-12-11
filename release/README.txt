@@ -1,4 +1,4 @@
-EnhancedMapVote 0.2.4
+EnhancedMapVote 0.3.0
 =====================
 
 A replacement for the end-of-match map vote window in Unreal Tournament 4.
@@ -13,6 +13,8 @@ A replacement for the end-of-match map vote window in Unreal Tournament 4.
   * Thumbnails (the first view you see), or compact columns (button next to the search
     box). In the final round, when only three maps remain, the window always shows
     thumbnails. Your saved choice comes back at the next vote.
+  * Pictures for maps you have not downloaded: the zip includes pictures of many
+    community maps. If you have a map, its own picture is shown.
   * Star the maps you like (the * button): they are listed first.
   * Your view choice and stars are remembered. If you saved the compact list before,
     the window keeps it.

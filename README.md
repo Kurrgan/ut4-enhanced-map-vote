@@ -13,6 +13,8 @@ each vote has the same weight. Players without the plugin continue to see the or
 - A list of the maps that have votes, with the vote counts
 - A view with map pictures (the view that you see first), or a compact list in columns
 - In the thumbnail view, the maps that have votes also show as pictures
+- Pictures for maps that you have not downloaded, from the `Thumbnails` folder in the release zip. If you have a
+  map, the window shows the map's own picture.
 - In the final round, the window always shows the view with map pictures
 - A `*` button on each map that puts the map at the start of the list
 - A chat column with the recent chat and a box to type in. In team games, a `Team` button sends a line to your team
