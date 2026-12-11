@@ -360,6 +360,8 @@ Goal (user, 2026-12-10): show a map's picture even without its pak, by shipping 
 - [done] Test client without the four maps (client `20261210-200047`, server `emv-thumb1`): the user's screenshot shows
   Genku, FaceMash and TomBennett with their pictures and Erase B9 as a name tile; the log shows three
   `thumbnail from file` lines.
+- [done] The game's screenshot wins over ours (client `20261210-200525`): with a striped fake `DM-Chill.png` installed,
+  the user's screenshot shows the real Chill picture and the log never loaded the fake.
 - [todo] Collect the hub's maps and extract all of them; put `Thumbnails/` into the release zip (`release/make_zip.py`
   does not yet); decide PNG or JPG (PNG is about 35 MB for 255 maps by the three samples; JPG would need our own
   decoding, since Slate's file loader reads only PNG).
