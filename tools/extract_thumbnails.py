@@ -1,8 +1,9 @@
 """Extract each map's screenshot from UT4 map paks and save it as a PNG.
 
-  python -B -I tools/extract_thumbnails.py <folder-with-paks> [--out DIR] [--library DIR]
+  python -B -I tools/extract_thumbnails.py <folder-with-paks> [--out DIR] [--width N] [--library DIR]
 
 Writes <MapName>.png next to the paks (or into --out). Paks are only read; nothing is unpacked to disk.
+--width is the widest a picture may be (default 512; smaller screenshots are not enlarged).
 --library is the tools/ folder of ut4_blueprint_maker (pak reader); default: the sibling checkout.
 
 Each map file (.umap) names its own screenshot (`ScreenshotReference` on its level summary), the one the game's map
@@ -139,17 +140,17 @@ def write_png(path, width, height, rgb):
                      + chunk(b"IDAT", zlib.compress(scanlines, 9)) + chunk(b"IEND", b""))
 
 
-def picture(data, pkg, wanted):
+def picture(data, pkg, wanted, max_width):
     """(width, height, rgb, source description) of the screenshot texture, sized for the plugin."""
     fmt, mips = read_mips(data, pkg, wanted)
-    # smallest mip that is still at least MAX_WIDTH wide, else the largest
-    width, height, raw = next((m for m in reversed(mips) if m[0] >= MAX_WIDTH), mips[0])
-    limit = max(1, min(MAX_WIDTH, MAX_HEIGHT * width // height))
+    # smallest mip that is still at least max_width wide, else the largest
+    width, height, raw = next((m for m in reversed(mips) if m[0] >= max_width), mips[0])
+    limit = max(1, min(max_width, MAX_HEIGHT * width // height))
     w, h, rgb = shrink(width, height, decode(fmt, width, height, raw), limit)
     return w, h, rgb, "%s %dx%d" % (fmt, width, height)
 
 
-def extract(pak, out_dir, written, clashes, px, Pkg):
+def extract(pak, out_dir, max_width, written, clashes, px, Pkg):
     """Write a PNG for each map in the pak that has a screenshot. Prints one line per map; returns failures."""
     version, mount, entries = px.read_index(pak)
     maps = [(n, e) for n, e in entries if n.lower().endswith(".umap")]
@@ -178,7 +179,7 @@ def extract(pak, out_dir, written, clashes, px, Pkg):
                     print("%s: skipped, another pak already gave a picture for this name" % label)
                     continue
                 data = px.extract_one(f, asset, version)
-                w, h, rgb, source = picture(data, Pkg(data), obj or package.rsplit("/", 1)[-1])
+                w, h, rgb, source = picture(data, Pkg(data), obj or package.rsplit("/", 1)[-1], max_width)
                 target = out_dir / (name + ".png")
                 write_png(target, w, h, rgb)
                 written[name.lower()] = pak.name
@@ -194,8 +195,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("paks", type=Path)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--width", type=int, default=MAX_WIDTH)
     ap.add_argument("--library", type=Path, default=here.parent.parent / "ut4_blueprint_maker" / "tools")
     a = ap.parse_args()
+    if not 64 <= a.width <= 1024:
+        sys.exit("--width must be from 64 to 1024")
     sys.path.insert(0, str(a.library.resolve()))  # our own tools; -I leaves the script's folder off the path
     import pak_extract
     from pak_inspect import Pkg
@@ -209,7 +213,7 @@ def main():
     written, clashes = {}, []  # lower-case map name -> pak it came from
     for pak in paks:
         try:
-            failed += extract(pak, out_dir, written, clashes, pak_extract, Pkg)
+            failed += extract(pak, out_dir, a.width, written, clashes, pak_extract, Pkg)
         except Exception as e:  # one bad pak must not stop the rest
             failed += 1
             print("%s: FAILED: %s" % (pak.name, e))
