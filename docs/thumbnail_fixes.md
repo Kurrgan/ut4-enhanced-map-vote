@@ -11,8 +11,8 @@ Status marks: **[done]** finished and verified, **[built]** written and checked 
 
 | Step | What | Status |
 |---|---|---|
-| 1 | Reject bad image files before Slate sees them (crashes, every-frame retry) | [built] |
-| 2 | Find the `Thumbnails` folder from the plugin's own DLL | [built] |
+| 1 | Reject bad image files before Slate sees them (crashes, every-frame retry) | [done] |
+| 2 | Find the `Thumbnails` folder from the plugin's own DLL | [done] |
 | 3 | Never show our picture for a map the player has | [built] |
 | 4 | Accept every legal map name | [built] |
 | 5 | Extractor: pair each map with its own screenshot, report duplicates | [done] |
@@ -126,3 +126,7 @@ Collect the hub's map paks and extract them; make `release/make_zip.py` include 
   identical to the proof of concept, Erase B9 skipped; a copied pak is reported as a duplicate and a stray PNG as old.
 - Each picture file is now read and checked once per game session; with a full set that all happens when the first
   vote window is built. Watch for a hitch (with the stutter item above).
+- 2026-12-10, test client round 1 (server `emv-thumbfix1`, client `20261210-204000`, DLL `CB3E3C51`), plugin one folder
+  deeper than usual: Genku's PNG cut in half, FaceMash's empty, TomBennett's good. User screenshot: TomBennett's
+  picture, name tiles for Genku, FaceMash and Erase B9, no crash. Log: folder found, `not used (cut off)`,
+  `not used (not a PNG)`. Steps 1 and 2 pass (items 2 and 3 of step 6). Round 2 (item 4) not yet run.
