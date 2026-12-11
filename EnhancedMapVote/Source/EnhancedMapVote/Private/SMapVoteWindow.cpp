@@ -36,6 +36,7 @@ namespace
 	}
 
 	const FLinearColor Gold(1.0f, 0.78f, 0.2f, 1.0f);
+	const FLinearColor TileName(1.0f, 1.0f, 1.0f, 1.0f);  // map names on tiles; the button's own black was hard to read
 	const FLinearColor Dim(0.65f, 0.65f, 0.7f, 1.0f);
 	const FLinearColor MineTint(0.25f, 0.55f, 0.25f, 1.0f);
 	const FLinearColor RowTint(0.18f, 0.18f, 0.22f, 1.0f);
@@ -997,6 +998,7 @@ TSharedRef<SWidget> SMapVoteWindow::MakeTile(const FMapVoteEntry& Entry)
 			SNew(SBorder).BorderImage(&PlaceholderBrush).HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(8.0f)
 			[
 				SNew(STextBlock).Font(FontTile).AutoWrapText(true).Justification(ETextJustify::Center)
+				.ColorAndOpacity(FSlateColor(TileName))
 				.Text(FText::FromString(Entry.Title))
 			]
 		];
@@ -1015,7 +1017,8 @@ TSharedRef<SWidget> SMapVoteWindow::MakeTile(const FMapVoteEntry& Entry)
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().FillWidth(1.0f)
 					[
-						SNew(STextBlock).Font(FontRowSmall).Text(FText::FromString(Entry.Title))
+						SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(TileName))
+						.Text(FText::FromString(Entry.Title))
 					]
 					+ SHorizontalBox::Slot().AutoWidth()
 					[
