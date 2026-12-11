@@ -13,6 +13,7 @@
 #include "MapVoteSettings.h"
 #include "ChatTypes.h"
 #include "PlayerList.h"
+#include "Rules.h"
 #include "Framework/SlateDelegates.h"
 #include "Styling/SlateTypes.h"
 
@@ -104,6 +105,8 @@ private:
 	TSharedRef<SWidget> MakeTypingRow();
 	TSharedRef<SWidget> MakePlayerRow(const FPlayerRow& Player);
 	void AppendChatWidget(const FChatLine& Line);
+	void OnChatScrolled(float Offset);  // by the player
+	void FollowChat();
 	void UpdateChatToggle();
 	FReply OnToggleChat();
 	FReply OnChatMode(bool bTeam);
@@ -130,6 +133,7 @@ private:
 	TSharedPtr<SEditableTextBox> ChatInput;
 	TSharedPtr<STextBlock> ChatToggleLabel;
 	TArray<TSharedRef<SWidget>> ChatWidgets;  // the lines in ChatScroll, oldest first
+	Rules::FChatFollow ChatFollow;
 	int32 UnreadChat = 0;
 	bool bChatAvailable = true;
 	bool bTeamGame = false;

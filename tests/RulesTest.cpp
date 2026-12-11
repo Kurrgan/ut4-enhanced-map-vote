@@ -73,6 +73,41 @@ static void DropRule()
 	CHECK(!Rules::DropChatLine(false, false, L"Player", false));
 }
 
+static void ChatScrolling()
+{
+	// follows from the start, also when a wrapped line has left the view short of the end
+	Rules::FChatFollow Chat;
+	CHECK(Chat.Frame(true));
+	CHECK(Chat.Frame(false));
+	CHECK(Chat.Frame(false));
+
+	// the player scrolls up: it stops at once, even while the scroll bar still shows the old place at the end
+	Chat.PlayerScrolled();
+	CHECK(!Chat.Frame(true));
+	CHECK(!Chat.Frame(true));
+	CHECK(!Chat.Frame(false));
+	CHECK(!Chat.Frame(false));
+
+	// scrolled back down to the end: it follows again, and keeps following
+	Chat.PlayerScrolled();
+	CHECK(!Chat.Frame(false));
+	CHECK(!Chat.Frame(true));
+	CHECK(Chat.Frame(true));
+	CHECK(Chat.Frame(false));
+
+	// scrolling without a pause keeps pushing the decision back
+	for (int i = 0; i < 5; ++i)
+	{
+		Chat.PlayerScrolled();
+		CHECK(!Chat.Frame(true));
+	}
+
+	// showing the chat again goes to the newest line
+	Chat.PlayerScrolled();
+	Chat.Resume();
+	CHECK(Chat.Frame(false));
+}
+
 static void PictureTiming()
 {
 	const double Never = -1000.0;
@@ -252,6 +287,7 @@ int main(int ArgCount, char** Args)
 	ChatTypes();
 	ChatGate();
 	DropRule();
+	ChatScrolling();
 	PictureTiming();
 	Scale();
 	MapNames();

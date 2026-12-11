@@ -290,6 +290,7 @@ TSharedRef<SWidget> SMapVoteWindow::MakeChatPanel()
 		+ SHorizontalBox::Slot().FillWidth(1.0f)
 		[
 			SAssignNew(ChatScroll, SScrollBox).ExternalScrollbar(ChatBar)
+			.OnUserScrolled(this, &SMapVoteWindow::OnChatScrolled)
 		]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[
@@ -450,18 +451,12 @@ void SMapVoteWindow::SetChatHistory(const TArray<FChatLine>& History)
 	{
 		AppendChatWidget(Line);
 	}
-	ChatScroll->ScrollToEnd();
+	ChatFollow.Resume();
 }
 
 void SMapVoteWindow::AddChatLine(const FChatLine& Line)
 {
-	// follow new lines only if the player has not scrolled up to read older ones
-	const bool bAtEnd = !ChatBar->IsNeeded() || ChatBar->DistanceFromBottom() < 0.005f;
 	AppendChatWidget(Line);
-	if (bAtEnd)
-	{
-		ChatScroll->ScrollToEnd();
-	}
 	if (!Settings.bShowChat)
 	{
 		++UnreadChat;
@@ -506,6 +501,21 @@ void SMapVoteWindow::AppendChatWidget(const FChatLine& Line)
 	ChatWidgets.Add(Widget);
 }
 
+void SMapVoteWindow::OnChatScrolled(float Offset)
+{
+	ChatFollow.PlayerScrolled();
+}
+
+// Every frame, not only when a line arrives: a line's height is known only after it has been drawn once.
+void SMapVoteWindow::FollowChat()
+{
+	if (ChatScroll.IsValid() && ChatBar.IsValid()
+		&& ChatFollow.Frame(!ChatBar->IsNeeded() || ChatBar->DistanceFromBottom() < 0.005f))
+	{
+		ChatScroll->ScrollToEnd();
+	}
+}
+
 void SMapVoteWindow::SetChatState(bool bAvailable, bool bInTeamGame)
 {
 	bChatAvailable = bAvailable;
@@ -529,7 +539,7 @@ FReply SMapVoteWindow::OnToggleChat()
 	UpdateChatToggle();
 	if (Settings.bShowChat)
 	{
-		ChatScroll->ScrollToEnd();
+		ChatFollow.Resume();
 	}
 	ApplyLayout();
 	RebuildList();
@@ -626,6 +636,7 @@ void SMapVoteWindow::YieldKeyboardToConsole()
 void SMapVoteWindow::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	YieldKeyboardToConsole();
+	FollowChat();
 	const FVector2D Now = AllottedGeometry.Size * AllottedGeometry.Scale;
 	if (Now.X > 1.0f && Now.Y > 1.0f && !Now.Equals(PixelSize, 0.5f))
 	{

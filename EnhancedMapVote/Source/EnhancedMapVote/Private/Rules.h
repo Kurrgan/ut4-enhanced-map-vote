@@ -1,5 +1,6 @@
 // Decisions that need nothing from the game, so tests/RulesTest.cpp can check them without it: which chat messages
-// are read and shown, when a late picture redraws the thumbnails, and the window's scale.
+// are read and shown, when the chat follows new lines, when a late picture redraws the thumbnails, and the window's
+// scale.
 #pragma once
 
 #include <math.h>
@@ -55,6 +56,30 @@ namespace Rules
 	{
 		return bWelcomeType || (bHasMarkup && !bMine && wcscmp(Sender, L"Player") == 0);
 	}
+
+	// The chat view stays on the newest line until the player scrolls away, and again once they scroll back to the end.
+	// Where the view happens to be cannot decide this: a new line counts as one row until it has been drawn, so a line
+	// that wraps leaves the view short of the end by itself.
+	struct FChatFollow
+	{
+		bool bFollow = true;
+		int Settle = 0;  // frames until the scroll bar shows where the player's scroll ended
+
+		void PlayerScrolled() { bFollow = false; Settle = 2; }
+		void Resume() { bFollow = true; Settle = 0; }
+
+		// Once a frame, with what the scroll bar shows. True when the view should be moved to the end.
+		bool Frame(bool bAtEnd)
+		{
+			if (Settle > 0)
+			{
+				--Settle;
+				return false;
+			}
+			bFollow = bFollow || bAtEnd;
+			return bFollow;
+		}
+	};
 
 	// A picture that finishes loading redraws the thumbnails, at most once a second.
 	inline bool PictureRedrawDue(bool bPicturesChanged, double Now, double LastRedraw)

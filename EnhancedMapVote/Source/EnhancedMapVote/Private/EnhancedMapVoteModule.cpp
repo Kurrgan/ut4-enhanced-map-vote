@@ -158,10 +158,13 @@ private:
 
 		const TArray<UObject*> List = ReadObjectArray(GameState, TEXT("MapVoteList"));
 		const int32 Expected = ReadInt(GameState, TEXT("MapVoteListCount"));
-		const bool bComplete = List.Num() > 0 && List.Num() == Expected && !List.Contains(nullptr);
+		// With many maps the list takes a few seconds to arrive. Open as soon as the server says there is one, and fill
+		// it in as the maps come, as the stock window does.
+		const bool bHasList = Expected > 0 || List.Num() > 0;
 
 		// without a controller in the live world (possible during a replay) we do not open, but an open window stays
-		if (!Window.IsValid() && !bDismissed && bComplete && Match.PlayerState && !IsSpectator(Match.PlayerState))
+		const bool bOpening = !Window.IsValid() && !bDismissed && bHasList && Match.PlayerState && !IsSpectator(Match.PlayerState);
+		if (bOpening)
 		{
 			OpenWindow(Match.LocalPlayer, GameState);
 		}
@@ -172,7 +175,7 @@ private:
 			{
 				if (!Info)
 				{
-					continue;
+					continue;  // not arrived yet, or removed for the final round
 				}
 				FMapVoteEntry E;
 				E.Info = Info;
@@ -190,6 +193,7 @@ private:
 				Entries.Add(E);
 			}
 			Window->Update(Entries, ReadInt(GameState, TEXT("VoteTimer")), MyVote);
+			LogMapsArriving(bOpening, Entries.Num(), Expected);
 			Window->SetChatState(bChatExportsOk && Chat.IsSubscribed() && Chat.IsHealthy(), ReadBool(GameState, TEXT("bTeamGame")));
 			if (Match.PlayerState)
 			{
@@ -201,6 +205,23 @@ private:
 			}
 		}
 		return true;
+	}
+
+	// how long the list took to arrive, for judging how soon the window is usable
+	void LogMapsArriving(bool bJustOpened, int32 Arrived, int32 Expected)
+	{
+		if (bJustOpened)
+		{
+			OpenedAt = FPlatformTime::Seconds();
+			bMapsArriving = Arrived < Expected;
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("%d of %d maps there when the window opened"), Arrived, Expected);
+		}
+		else if (bMapsArriving && Arrived >= Expected)
+		{
+			bMapsArriving = false;
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("all %d maps there %.1f s after the window opened"), Arrived,
+				FPlatformTime::Seconds() - OpenedAt);
+		}
 	}
 
 	// While ours is closed: the stock window going from absent to present means the player asked for the vote again.
@@ -343,6 +364,8 @@ private:
 	bool bDismissed = false;
 	bool bStockWasOpen = false;  // the two stock flags matter only while bDismissed
 	bool bStockLogged = false;
+	bool bMapsArriving = false;
+	double OpenedAt = 0.0;
 };
 
 IMPLEMENT_MODULE(FEnhancedMapVoteModule, EnhancedMapVote)
