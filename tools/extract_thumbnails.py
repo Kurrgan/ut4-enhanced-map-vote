@@ -3,7 +3,7 @@
   python -B -I tools/extract_thumbnails.py <folder-with-paks> [--out DIR] [--width N] [--library DIR]
 
 Writes <MapName>.png next to the paks (or into --out). Paks are only read; nothing is unpacked to disk.
---width is the widest a picture may be (default 512; smaller screenshots are not enlarged).
+--width is the widest a picture may be (default 384; smaller screenshots are not enlarged).
 --library is the tools/ folder of ut4_blueprint_maker (pak reader); default: the sibling checkout.
 
 Each map file (.umap) names its own screenshot (`ScreenshotReference` on its level summary), the one the game's map
@@ -18,7 +18,7 @@ import sys
 import zlib
 from pathlib import Path
 
-MAX_WIDTH = 512          # tiles are drawn about this wide
+MAX_WIDTH = 384          # default; looked good in game, smaller download than 512
 MAX_HEIGHT = 1024        # the plugin refuses anything taller
 MAX_SIDE = 8192          # reject absurd sizes from a damaged or hostile file
 BULK_AT_END = 0x01       # FByteBulkData flags

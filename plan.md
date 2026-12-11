@@ -355,6 +355,9 @@ Goal (user, 2026-12-10): show a map's picture even without its pak, by shipping 
 
 **Review fixes, plan and progress: `docs/thumbnail_fixes.md`** (done 2026-12-10, passed in the test client).
 
+**Picture width: 384 px** (user, 2026-12-10, after seeing them in the test client: "they look good"). The extractor's
+default; the three samples are about 29% smaller than at 512, so about 25 MB for 255 maps.
+
 - **Extract:** `tools/extract_thumbnails.py <folder of paks>` writes `<MapName>.png`, 512 wide. Four test maps: three
   extracted; DM-Erase_B9 has no screenshot set.
 - **Show:** `Thumbnails.cpp` loads `Plugins/EnhancedMapVote/Thumbnails/<MapName>.png` when the game has no screenshot.
