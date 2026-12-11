@@ -353,7 +353,7 @@ fine for now and may be tweaked later (user).
 
 Goal (user, 2026-12-10): show a map's picture even without its pak, by shipping pictures with the plugin.
 
-**Review fixes, plan and progress: `docs/thumbnail_fixes.md`** (a bad PNG can crash the game; fix before release).
+**Review fixes, plan and progress: `docs/thumbnail_fixes.md`** (done 2026-12-10, passed in the test client).
 
 - **Extract:** `tools/extract_thumbnails.py <folder of paks>` writes `<MapName>.png`, 512 wide. Four test maps: three
   extracted; DM-Erase_B9 has no screenshot set.
