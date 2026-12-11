@@ -115,7 +115,9 @@ image file from a plugin").
 
 ## Not part of these fixes, still needed for release
 
-Collect the hub's map paks and extract them; make `release/make_zip.py` include `Thumbnails/`; update the READMEs.
+Collect the hub's map paks and extract them into `build/thumbnails/`; update the READMEs.
+(Done 2026-12-10: `release/make_zip.py` packs `build/thumbnails/*.png` as `EnhancedMapVote/Thumbnails/`; tried in a
+throwaway copy with the three samples.) Change the version before building a real zip, or it replaces 0.2.4's.
 
 ## Log
 
