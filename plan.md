@@ -348,3 +348,18 @@ fine for now and may be tweaked later (user).
   run it and reports it works (2026-12-10).
   `build/release/EnhancedMapVote-0.2.4.zip` (zip SHA256 `FEAE033F...252A39FA`, DLL `A593C0E1...E3FE6D98`).
   Tag `v0.2.4`, GitHub release (user asked).
+
+## Thumbnails for maps the player does not have [proof of concept passed 2026-12-10; branch `thumbnails`]
+
+Goal (user, 2026-12-10): show a map's picture even without its pak, by shipping pictures with the plugin.
+
+- **Extract:** `tools/extract_thumbnails.py <folder of paks>` writes `<MapName>.png`, 512 wide. Four test maps: three
+  extracted; DM-Erase_B9 has no screenshot set.
+- **Show:** `Thumbnails.cpp` loads `Plugins/EnhancedMapVote/Thumbnails/<MapName>.png` when the game has no screenshot.
+  DLL SHA256 `91246E42...`, in `build/stage-thumbnails` and the test client copy.
+- [done] Test client without the four maps (client `20261210-200047`, server `emv-thumb1`): the user's screenshot shows
+  Genku, FaceMash and TomBennett with their pictures and Erase B9 as a name tile; the log shows three
+  `thumbnail from file` lines.
+- [todo] Collect the hub's maps and extract all of them; put `Thumbnails/` into the release zip (`release/make_zip.py`
+  does not yet); decide PNG or JPG (PNG is about 35 MB for 255 maps by the three samples; JPG would need our own
+  decoding, since Slate's file loader reads only PNG).

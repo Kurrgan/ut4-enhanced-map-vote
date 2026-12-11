@@ -164,6 +164,7 @@ private:
 	FSlateBrush PlaceholderBrush;
 	FSlateBrush ChatBrush;
 	TMap<FString, TSharedPtr<FSlateBrush>> ShotBrushes;
+	TMap<FString, TSharedPtr<FSlateBrush>> FileBrushes;  // pictures shipped with the plugin
 	TArray<UObject*> RootedTextures;
 
 	FSlateFontInfo FontTitle, FontTimer, FontLabel, FontRow, FontRowSmall, FontTile, FontStar, FontChatName, FontTag, FontGroup;

@@ -8,6 +8,7 @@
 #include "Widgets/Layout/SScrollBar.h"
 #include "ChatFeed.h"
 #include "Rules.h"
+#include "Thumbnails.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/Input/SButton.h"
@@ -914,7 +915,13 @@ const FSlateBrush* SMapVoteWindow::ScreenshotBrush(const FMapVoteEntry& Entry)
 	UObject* Tex = Entry.Screenshot.Get();
 	if (!Tex)
 	{
-		return nullptr;
+		// no map pak: our own picture, if we ship one (a missing one is remembered as null)
+		TSharedPtr<FSlateBrush>* Known = FileBrushes.Find(Entry.Package);
+		if (!Known)
+		{
+			Known = &FileBrushes.Add(Entry.Package, Thumbnails::Load(Entry.ShortName));
+		}
+		return Known->Get();
 	}
 	TSharedPtr<FSlateBrush>& Brush = ShotBrushes.FindOrAdd(Entry.Package);
 	if (!Brush.IsValid())
@@ -978,7 +985,7 @@ TSharedRef<SWidget> SMapVoteWindow::MakeTile(const FMapVoteEntry& Entry)
 	}
 	else
 	{
-		// no screenshot (map pak not installed): a dark tile with the map's name instead of a black image
+		// no screenshot at all (no map pak, no picture file): a dark tile with the map's name instead of a black image
 		Face->AddSlot()
 		[
 			SNew(SBorder).BorderImage(&PlaceholderBrush).HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(8.0f)
