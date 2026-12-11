@@ -16,6 +16,8 @@
 #include "Widgets/Images/SImage.h"
 #include "Framework/Application/SlateApplication.h"
 #include "InputCoreTypes.h"
+#include "Styling/CoreStyle.h"
+#include "SNullWidget.h"
 #include "Misc/Paths.h"
 
 namespace
@@ -40,6 +42,14 @@ namespace
 	const FLinearColor Dim(0.65f, 0.65f, 0.7f, 1.0f);
 	const FLinearColor MineTint(0.25f, 0.55f, 0.25f, 1.0f);
 	const FLinearColor RowTint(0.18f, 0.18f, 0.22f, 1.0f);
+
+	// the favorite button (linear values). Gold at 65% when the map is a favorite, dark when not; more solid under the
+	// mouse. The star on it is a tinted picture: dark and filled, or a pale outline.
+	const FLinearColor StarOnFill(1.0f, 0.539f, 0.0103f, 0.65f);   // #FFC21A
+	const FLinearColor StarOffFill(0.008f, 0.0075f, 0.011f, 0.6f); // #16151B
+	const FLinearColor StarOnInk(0.0232f, 0.016f, 0.0015f, 1.0f);  // #2A2205
+	const FLinearColor StarOffInk(1.0f, 1.0f, 1.0f, 0.7f);
+	const float StarHoverAlpha = 0.85f;
 
 	const FLinearColor BoxFill(0.022f, 0.022f, 0.032f, 1.0f);  // chat and player boxes: darker than the panel
 	const FLinearColor BoxEdge(0.12f, 0.12f, 0.16f, 1.0f);
@@ -693,19 +703,55 @@ FReply SMapVoteWindow::OnStarClicked(FString Package)
 
 TSharedRef<SWidget> SMapVoteWindow::MakeStar(const FString& Package)
 {
-	return SNew(SButton)
-		.ButtonColorAndOpacity(RowTint)
-		.ContentPadding(FMargin(0.0f))
-		.HAlign(HAlign_Center)
-		.VAlign(VAlign_Center)
-		.OnClicked(this, &SMapVoteWindow::OnStarClicked, Package)
-		[
-			SNew(SBox).WidthOverride(34.0f).HAlign(HAlign_Center)
+	const bool bFavorite = IsFavorite(Package);
+	const TSharedPtr<FSlateBrush> Icon = Thumbnails::PluginIcon(bFavorite ? TEXT("Star") : TEXT("StarOutline"));
+	TSharedRef<SWidget> Star = SNullWidget::NullWidget;
+	if (Icon.IsValid())
+	{
+		Star = SNew(SBox).WidthOverride(26.0f).HeightOverride(26.0f)
 			[
-				SNew(STextBlock).Font(FontStar).Text(FText::FromString(TEXT("*")))
-				.ColorAndOpacity(FSlateColor(IsFavorite(Package) ? Gold : FLinearColor(0.3f, 0.3f, 0.35f, 1.0f)))
+				SNew(SImage).Image(Icon.Get()).ColorAndOpacity(FSlateColor(bFavorite ? StarOnInk : StarOffInk))
+			];
+	}
+	else
+	{
+		// the pictures were not unzipped with the plugin: an asterisk, so the button still says what it is
+		Star = SNew(STextBlock).Font(FontStar).Text(FText::FromString(TEXT("*")))
+			.ColorAndOpacity(FSlateColor(bFavorite ? StarOnInk : StarOffInk));
+	}
+
+	// no button picture of its own: UT's would darken the gold
+	TSharedRef<SButton> Button = SNew(SButton)
+		.ButtonStyle(FCoreStyle::Get(), "NoBorder")
+		.ContentPadding(FMargin(0.0f))
+		.HAlign(HAlign_Fill)
+		.VAlign(VAlign_Fill)
+		.OnClicked(this, &SMapVoteWindow::OnStarClicked, Package);
+	const TWeakPtr<SButton> Weak = Button;
+	const FLinearColor Fill = bFavorite ? StarOnFill : StarOffFill;
+	Button->SetContent(
+		SNew(SBox).WidthOverride(34.0f).HeightOverride(38.0f)
+		[
+			SNew(SBorder)
+			.BorderImage(&ChatBrush)  // plain white, colored here
+			.BorderBackgroundColor_Lambda([Weak, Fill]()
+			{
+				const TSharedPtr<SButton> Pinned = Weak.Pin();
+				FLinearColor Color = Fill;
+				if (Pinned.IsValid() && Pinned->IsHovered())
+				{
+					Color.A = StarHoverAlpha;
+				}
+				return FSlateColor(Color);
+			})
+			.Padding(0.0f)
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			[
+				Star
 			]
-		];
+		]);
+	return Button;
 }
 
 TArray<const FMapVoteEntry*> SMapVoteWindow::Rank(const TArray<FMapVoteEntry>& Sorted, const FString& NormQuery, const TArray<FString>& Favorites)

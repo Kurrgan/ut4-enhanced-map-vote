@@ -12,4 +12,7 @@ namespace Thumbnails
 
 	// A brush that draws the map's picture, or null when there is no usable file for it.
 	TSharedPtr<FSlateBrush> Load(const FString& MapName);
+
+	// A brush for <plugin folder>/Icons/<Name>.png, or null when there is no usable file.
+	TSharedPtr<FSlateBrush> PluginIcon(const FString& Name);
 }

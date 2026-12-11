@@ -22,21 +22,21 @@ namespace
 		}
 	};
 
-	// Thumbnails/ in the folder this plugin was loaded from, wherever the player unzipped it: our DLL is in
-	// <plugin>/Binaries/Win64. Empty when it cannot be found.
-	FString FindFolder()
+	// The folder this plugin was loaded from, wherever the player unzipped it: our DLL is in <plugin>/Binaries/Win64.
+	// Empty when it cannot be found.
+	FString FindPluginFolder()
 	{
 		HMODULE Self = nullptr;
 		WCHAR Dll[1024] = {};
 		if (!::GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-				(LPCWSTR)&FindFolder, &Self) ||
+				(LPCWSTR)&FindPluginFolder, &Self) ||
 			::GetModuleFileNameW(Self, Dll, ARRAY_COUNT(Dll)) == 0)
 		{
 			return FString();
 		}
 		FString Path(Dll);
 		Path.ReplaceInline(TEXT("\\"), TEXT("/"));
-		return FPaths::GetPath(FPaths::GetPath(FPaths::GetPath(Path))) / TEXT("Thumbnails");
+		return FPaths::GetPath(FPaths::GetPath(FPaths::GetPath(Path)));
 	}
 
 	const FString& Folder()
@@ -46,7 +46,8 @@ namespace
 		if (!bLooked)
 		{
 			bLooked = true;
-			Found = FindFolder();
+			const FString Plugin = FindPluginFolder();
+			Found = Plugin.IsEmpty() ? FString() : Plugin / TEXT("Thumbnails");
 			// not the path itself: it can hold the user's name
 			UE_LOG(LogEnhancedMapVote, Log, TEXT("thumbnail folder %s"),
 				!Found.IsEmpty() && IFileManager::Get().DirectoryExists(*Found) ? TEXT("found") : TEXT("not there"));
@@ -117,5 +118,27 @@ namespace Thumbnails
 			return *Known;
 		}
 		return Checked.Add(MapName, Check(Path, MapName));
+	}
+
+	TSharedPtr<FSlateBrush> PluginIcon(const FString& Name)
+	{
+		// looked up once per game session, found or not; never freed, as above
+		static TMap<FString, TSharedPtr<FSlateBrush>>& Icons = *new TMap<FString, TSharedPtr<FSlateBrush>>();
+		if (const TSharedPtr<FSlateBrush>* Known = Icons.Find(Name))
+		{
+			return *Known;
+		}
+		const FString Plugin = FindPluginFolder();
+		const FString Path = Plugin / TEXT("Icons") / (Name + TEXT(".png"));
+		TSharedPtr<FSlateBrush> Brush;
+		if (!Plugin.IsEmpty() && Path.Len() <= 1000 && FPaths::FileExists(Path))
+		{
+			Brush = Check(Path, Name);
+		}
+		else
+		{
+			UE_LOG(LogEnhancedMapVote, Warning, TEXT("icon not there: %s"), *Name);
+		}
+		return Icons.Add(Name, Brush);
 	}
 }

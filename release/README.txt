@@ -15,7 +15,7 @@ A replacement for the end-of-match map vote window in Unreal Tournament 4.
     thumbnails. Your saved choice comes back at the next vote.
   * Pictures for maps you have not downloaded: the zip includes pictures of many
     community maps. If you have a map, its own picture is shown.
-  * Star the maps you like (the * button): they are listed first.
+  * Star the maps you like (the star button): they are listed first.
   * Your view choice and stars are remembered. If you saved the compact list before,
     the window keeps it.
   * Chat on the right: the recent chat, and a box to type in (press Enter). In team

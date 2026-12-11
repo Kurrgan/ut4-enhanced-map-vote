@@ -15,6 +15,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAGE = os.path.join(ROOT, 'build', 'stage', 'EnhancedMapVote')
 THUMBNAILS = os.path.join(ROOT, 'build', 'thumbnails')
+ICONS = ('Star.png', 'StarOutline.png')  # made by tools/make_icons.py
 DLL = 'Binaries/Win64/UE4-EnhancedMapVote-Win64-Shipping.dll'
 
 
@@ -54,6 +55,8 @@ def main():
         z.writestr('EnhancedMapVote/EnhancedMapVote.uplugin', uplugin)
         z.writestr('EnhancedMapVote/' + DLL, dll)
         z.writestr('EnhancedMapVote/README.txt', readme.encode('utf-8'))
+        for name in ICONS:
+            z.writestr('EnhancedMapVote/Icons/' + name, read(os.path.join(ROOT, 'EnhancedMapVote', 'Icons', name)))
         pictures = thumbnails()
         for name, data in pictures:
             z.writestr('EnhancedMapVote/Thumbnails/' + name, data)
