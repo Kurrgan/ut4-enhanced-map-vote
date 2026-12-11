@@ -36,7 +36,7 @@ namespace
 	}
 
 	const FLinearColor Gold(1.0f, 0.78f, 0.2f, 1.0f);
-	const FLinearColor TileName(1.0f, 1.0f, 1.0f, 1.0f);  // map names on tiles; the button's own black was hard to read
+	const FLinearColor TileName(0.831f, 0.799f, 0.716f, 1.0f);  // map names on tiles: off-white #EBE7DC (linear values)
 	const FLinearColor Dim(0.65f, 0.65f, 0.7f, 1.0f);
 	const FLinearColor MineTint(0.25f, 0.55f, 0.25f, 1.0f);
 	const FLinearColor RowTint(0.18f, 0.18f, 0.22f, 1.0f);
