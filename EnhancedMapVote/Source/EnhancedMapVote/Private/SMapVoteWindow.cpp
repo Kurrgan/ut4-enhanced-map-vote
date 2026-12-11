@@ -36,7 +36,7 @@ namespace
 	}
 
 	const FLinearColor Gold(1.0f, 0.78f, 0.2f, 1.0f);
-	const FLinearColor TileName(0.831f, 0.799f, 0.716f, 1.0f);  // map names on tiles: off-white #EBE7DC (linear values)
+	const FLinearColor MapName(0.831f, 0.799f, 0.716f, 1.0f);  // map names, in tiles and rows: off-white #EBE7DC (linear values)
 	const FLinearColor Dim(0.65f, 0.65f, 0.7f, 1.0f);
 	const FLinearColor MineTint(0.25f, 0.55f, 0.25f, 1.0f);
 	const FLinearColor RowTint(0.18f, 0.18f, 0.22f, 1.0f);
@@ -963,7 +963,7 @@ TSharedRef<SWidget> SMapVoteWindow::MakeRow(const FMapVoteEntry& Entry)
 			]
 			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
 			[
-				SNew(STextBlock).Font(FontRow).Text(FText::FromString(Entry.Title))
+				SNew(STextBlock).Font(FontRow).ColorAndOpacity(FSlateColor(MapName)).Text(FText::FromString(Entry.Title))
 			]
 			// The grey package name after the title ran into long titles; left out for now (user, 2026-12-06), as in
 			// the stock window. Kept to bring back in another form (thumbnail captions?).
@@ -998,7 +998,7 @@ TSharedRef<SWidget> SMapVoteWindow::MakeTile(const FMapVoteEntry& Entry)
 			SNew(SBorder).BorderImage(&PlaceholderBrush).HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(8.0f)
 			[
 				SNew(STextBlock).Font(FontTile).AutoWrapText(true).Justification(ETextJustify::Center)
-				.ColorAndOpacity(FSlateColor(TileName))
+				.ColorAndOpacity(FSlateColor(MapName))
 				.Text(FText::FromString(Entry.Title))
 			]
 		];
@@ -1017,7 +1017,7 @@ TSharedRef<SWidget> SMapVoteWindow::MakeTile(const FMapVoteEntry& Entry)
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().FillWidth(1.0f)
 					[
-						SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(TileName))
+						SNew(STextBlock).Font(FontRowSmall).ColorAndOpacity(FSlateColor(MapName))
 						.Text(FText::FromString(Entry.Title))
 					]
 					+ SHorizontalBox::Slot().AutoWidth()
@@ -1114,7 +1114,7 @@ void SMapVoteWindow::RebuildNominated()
 				]
 				+ SHorizontalBox::Slot().AutoWidth()
 				[
-					SNew(STextBlock).Font(FontRow).Text(FText::FromString(E->Title))
+					SNew(STextBlock).Font(FontRow).ColorAndOpacity(FSlateColor(MapName)).Text(FText::FromString(E->Title))
 				]
 			]
 		];
