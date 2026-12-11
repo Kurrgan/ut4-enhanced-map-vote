@@ -13,10 +13,10 @@ Status marks: **[done]** finished and verified, **[built]** written and checked 
 |---|---|---|
 | 1 | Reject bad image files before Slate sees them (crashes, every-frame retry) | [done] |
 | 2 | Find the `Thumbnails` folder from the plugin's own DLL | [done] |
-| 3 | Never show our picture for a map the player has | [built] |
+| 3 | Never show our picture for a map the player has | [done] |
 | 4 | Accept every legal map name | [built] |
 | 5 | Extractor: pair each map with its own screenshot, report duplicates | [done] |
-| 6 | Test client run | [next] |
+| 6 | Test client run | [done] |
 
 ## Step 1: check every PNG before using it
 
@@ -130,3 +130,7 @@ Collect the hub's map paks and extract them; make `release/make_zip.py` include 
   deeper than usual: Genku's PNG cut in half, FaceMash's empty, TomBennett's good. User screenshot: TomBennett's
   picture, name tiles for Genku, FaceMash and Erase B9, no crash. Log: folder found, `not used (cut off)`,
   `not used (not a PNG)`. Steps 1 and 2 pass (items 2 and 3 of step 6). Round 2 (item 4) not yet run.
+- 2026-12-10, round 2 (server `emv-thumbfix2`, client `20261210-204534`, same DLL), Genku's pak in the test client and a
+  striped fake `DM-Genku.png`: the user's screenshot shows the real Genku picture; the log shows the pak mounted and
+  `from file` lines only for FaceMash and TomBennett. Step 3 passes (item 4 of step 6). Step 4 (unusual map names) is
+  covered by the offline tests only; no sample map has such a name.
