@@ -379,13 +379,18 @@ default; the three samples are about 29% smaller than at 512, so about 25 MB for
   pictures. [next] The user tests it on their hub; watch for a stutter at the first vote.
 
 ## After 0.3.0 (2026-12-10, branch `thumbnails`, not released)
-- Map names off-white `#EBE7DC` in tiles and compact rows (user chose it from mockups). Not yet seen in game.
+- Map names off-white `#EBE7DC` in tiles and compact rows (user chose it from mockups). Seen in the test client
+  (user: "looks good").
 - **Chat stopped following** (user, testing 0.3.0). Cause: a new line is measured as one row until drawn, so a wrapped
   line left the view short of the end, which the next line took for the player having scrolled up. Now only the
-  player's own scrolling stops it (`Rules::FChatFollow`). Offline tests pass; not yet run in game. To check: long
-  messages keep following; scrolling up stays put; scrolling back down follows again.
+  player's own scrolling stops it (`Rules::FChatFollow`). [done] Passed in the test client with a scripted chat of long
+  messages (user: following, staying put when scrolled up, and following again all looked good).
 - **Window opened 2.5 to 2.8 s late** (user; timed from their game log, the same before thumbnails existed). Cause:
   it waited for all 255 maps to arrive. It now opens at once and fills in. Not yet run in game (the test server has
   too few maps to show it); the log says how many maps were there at opening and when the rest arrived.
 - Thumbnail loading cost 0.7 s for 184 pictures at the first vote. Not changed on its own: with maps arriving in
   batches it should be spread out; check the log after the next hub test.
+- Test run 2026-12-10 (server `emv-fix1`, client `20261210-224355`, DLL `9A25C77D`): two votes, our window 1 to 2 ms
+  after the vote started, with all 22 maps already there, so the slow-arrival case was **not** exercised. The wait
+  before any vote menu is the stock end-of-match sequence (53 s with a bot, 43 s without). Installed game unchanged.
+- Version stays 0.3.0 in the source: the user is not done with this version yet; no new release built.
