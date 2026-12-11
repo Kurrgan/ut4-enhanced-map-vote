@@ -1,12 +1,14 @@
-"""Proof of concept: extract each map's screenshot from UT4 map paks and save it as a PNG.
+"""Extract each map's screenshot from UT4 map paks and save it as a PNG.
 
   python -B -I tools/extract_thumbnails.py <folder-with-paks> [--out DIR] [--library DIR]
 
 Writes <MapName>.png next to the paks (or into --out). Paks are only read; nothing is unpacked to disk.
 --library is the tools/ folder of ut4_blueprint_maker (pak reader); default: the sibling checkout.
 
-The screenshot is the texture named by the map's `ScreenshotReference` asset registry tag, the same one the
-game's map vote shows. Supported pixel formats: DXT1, DXT5, B8G8R8A8.
+Each map file (.umap) names its own screenshot (`ScreenshotReference` on its level summary), the one the game's map
+vote shows, so a pak with several maps gives each its own picture. Two paks with a map of the same name: the first
+wins and the clash is listed at the end, as are PNGs in the output folder that this run did not write.
+Supported pixel formats: DXT1, DXT5, B8G8R8A8.
 """
 import argparse
 import re
@@ -16,30 +18,31 @@ import zlib
 from pathlib import Path
 
 MAX_WIDTH = 512          # tiles are drawn about this wide
+MAX_HEIGHT = 1024        # the plugin refuses anything taller
 MAX_SIDE = 8192          # reject absurd sizes from a damaged or hostile file
 BULK_AT_END = 0x01       # FByteBulkData flags
 BULK_ZLIB = 0x02
 BULK_SEPARATE_FILE = 0x100
+BULK_BIT_WINDOW = 0x200  # another compression
 
 
-def screenshot_reference(registry):
-    """First non-empty ScreenshotReference tag value: '/Game/Path/Asset.Asset', or None."""
-    for m in re.finditer(rb"ScreenshotReference\0", registry):
-        (n,) = struct.unpack_from("<i", registry, m.end())
-        if 1 < n < 1024:
-            value = registry[m.end() + 4:m.end() + 4 + n - 1].decode("latin-1")
-            path = re.search(r"/Game/[^'\" ]+", value)
-            if path:
-                return path.group()
+def screenshot_reference(pkg):
+    """The map package's ScreenshotReference ('/Game/Path/Asset.Asset'), or None."""
+    for _, cls, _, size, off in pkg.exports:
+        if pkg.cname(cls) == "UTLevelSummary":
+            for name, _type, value in pkg.cdo_props(off, size):
+                if name == "ScreenshotReference":
+                    path = re.search(r"/Game/[^'\" ]+", value)
+                    return path.group() if path else None
     return None
 
 
-def read_mips(data, pkg):
+def read_mips(data, pkg, wanted):
     """(pixel format, [(width, height, bytes), ...]) of the package's Texture2D, largest first."""
-    textures = [(off, size) for _, cls, _, size, off in pkg.exports if pkg.cname(cls) == "Texture2D"]
+    textures = [(name, off, size) for name, cls, _, size, off in pkg.exports if pkg.cname(cls) == "Texture2D"]
     if not textures:
         raise ValueError("no Texture2D in the screenshot package")
-    off, size = textures[0]
+    _, off, size = next((t for t in textures if t[0].lower() == wanted.lower()), textures[0])
     bulk_start = max(o + s for _, _, _, s, o in pkg.exports)  # end of exports: where end-of-file payloads begin
 
     # Cooked platform data starts with: SizeX, SizeY, NumSlices, FString "PF_...", FirstMip, NumMips
@@ -56,7 +59,7 @@ def read_mips(data, pkg):
     for _ in range(count):
         _cooked, flags, _elements, stored, offset = struct.unpack_from("<iIiiq", data, pos)
         pos += 24
-        if flags & (BULK_ZLIB | BULK_SEPARATE_FILE) or stored < 0:
+        if flags & (BULK_ZLIB | BULK_SEPARATE_FILE | BULK_BIT_WINDOW) or stored < 0:
             raise ValueError("unsupported bulk data flags 0x%x" % flags)
         if flags & BULK_AT_END:
             start = bulk_start + offset
@@ -136,35 +139,54 @@ def write_png(path, width, height, rgb):
                      + chunk(b"IDAT", zlib.compress(scanlines, 9)) + chunk(b"IEND", b""))
 
 
-def extract(pak, out_dir, px, Pkg):
-    version, _mount, entries = px.read_index(pak)
-    with open(pak, "rb") as f:
-        def load(entry):
-            return px.extract_one(f, entry, version)
-
-        reference = None
-        for name, entry in entries:
-            if name.endswith("AssetRegistry.bin"):
-                reference = screenshot_reference(load(entry))
-        if not reference:
-            return "skipped: the map has no screenshot set"
-        wanted = "content/" + reference[len("/Game/"):].split(".")[0].lower() + ".uasset"
-        asset = next((e for n, e in entries if n.lower().endswith(wanted)), None)
-        if asset is None:
-            return "skipped: %s is not in this pak (a stock texture?)" % reference
-        data = load(asset)
-
-    fmt, mips = read_mips(data, Pkg(data))
+def picture(data, pkg, wanted):
+    """(width, height, rgb, source description) of the screenshot texture, sized for the plugin."""
+    fmt, mips = read_mips(data, pkg, wanted)
     # smallest mip that is still at least MAX_WIDTH wide, else the largest
     width, height, raw = next((m for m in reversed(mips) if m[0] >= MAX_WIDTH), mips[0])
-    w, h, rgb = shrink(width, height, decode(fmt, width, height, raw), MAX_WIDTH)
+    limit = max(1, min(MAX_WIDTH, MAX_HEIGHT * width // height))
+    w, h, rgb = shrink(width, height, decode(fmt, width, height, raw), limit)
+    return w, h, rgb, "%s %dx%d" % (fmt, width, height)
 
-    maps = [Path(n).stem for n, _ in entries if n.lower().endswith(".umap")]
-    pak_name = pak.stem.replace("-WindowsNoEditor", "")
-    map_name = next((m for m in maps if m.lower() == pak_name.lower()), maps[0] if maps else pak_name)
-    target = out_dir / (map_name + ".png")
-    write_png(target, w, h, rgb)
-    return "%s  %dx%d from %s %dx%d, %d KB" % (target.name, w, h, fmt, width, height, target.stat().st_size // 1024)
+
+def extract(pak, out_dir, written, clashes, px, Pkg):
+    """Write a PNG for each map in the pak that has a screenshot. Prints one line per map; returns failures."""
+    version, mount, entries = px.read_index(pak)
+    maps = [(n, e) for n, e in entries if n.lower().endswith(".umap")]
+    if not maps:
+        print("%s: no map in this pak" % pak.name)
+    failed = 0
+    with open(pak, "rb") as f:
+        for path, entry in maps:
+            name = Path(path).stem
+            label = "%s: %s" % (pak.name, name)
+            try:
+                data = px.extract_one(f, entry, version)
+                reference = screenshot_reference(Pkg(data))
+                if not reference:
+                    print("%s: skipped, the map has no screenshot set" % label)
+                    continue
+                package, _, obj = reference.partition(".")
+                # the game's own content folder, not a plugin's Content/
+                wanted = "/unrealtournament/content/" + package[len("/Game/"):].lower() + ".uasset"
+                asset = next((e for n, e in entries if (mount + n).lower().endswith(wanted)), None)
+                if asset is None:
+                    print("%s: skipped, %s is not in this pak (a stock texture?)" % (label, reference))
+                    continue
+                if name.lower() in written:
+                    clashes.append("%s: %s already written from %s, not replaced" % (pak.name, name, written[name.lower()]))
+                    print("%s: skipped, another pak already gave a picture for this name" % label)
+                    continue
+                data = px.extract_one(f, asset, version)
+                w, h, rgb, source = picture(data, Pkg(data), obj or package.rsplit("/", 1)[-1])
+                target = out_dir / (name + ".png")
+                write_png(target, w, h, rgb)
+                written[name.lower()] = pak.name
+                print("%s: %s  %dx%d from %s, %d KB" % (pak.name, target.name, w, h, source, target.stat().st_size // 1024))
+            except Exception as e:  # one bad map must not stop the rest
+                failed += 1
+                print("%s: FAILED: %s" % (label, e))
+    return failed
 
 
 def main():
@@ -184,12 +206,21 @@ def main():
     out_dir = a.out or a.paks
     out_dir.mkdir(parents=True, exist_ok=True)
     failed = 0
+    written, clashes = {}, []  # lower-case map name -> pak it came from
     for pak in paks:
         try:
-            print("%s: %s" % (pak.name, extract(pak, out_dir, pak_extract, Pkg)))
+            failed += extract(pak, out_dir, written, clashes, pak_extract, Pkg)
         except Exception as e:  # one bad pak must not stop the rest
             failed += 1
             print("%s: FAILED: %s" % (pak.name, e))
+    print("\n%d pictures written, %d failures" % (len(written), failed))
+    if clashes:
+        print("Same map name in more than one pak:")
+        for line in clashes:
+            print("  " + line)
+    old = sorted(p.name for p in out_dir.glob("*.png") if p.stem.lower() not in written)
+    if old:
+        print("In the output folder but not written by this run (old?): " + ", ".join(old))
     sys.exit(1 if failed else 0)
 
 

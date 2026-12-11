@@ -1,5 +1,9 @@
 #include "Thumbnails.h"
+#include "ThumbnailRules.h"
+#include "Windows/WindowsHWrapper.h"
 #include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
+#include "HAL/FileManager.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogEnhancedMapVote, Log, All);
 
@@ -18,40 +22,100 @@ namespace
 		}
 	};
 
-	// The map name comes from the server and becomes part of a file path.
-	bool IsPlainName(const FString& Name)
+	// Thumbnails/ in the folder this plugin was loaded from, wherever the player unzipped it: our DLL is in
+	// <plugin>/Binaries/Win64. Empty when it cannot be found.
+	FString FindFolder()
 	{
-		if (Name.IsEmpty() || Name.Len() > 128 || Name.Contains(TEXT("..")))
+		HMODULE Self = nullptr;
+		WCHAR Dll[1024] = {};
+		if (!::GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+				(LPCWSTR)&FindFolder, &Self) ||
+			::GetModuleFileNameW(Self, Dll, ARRAY_COUNT(Dll)) == 0)
 		{
-			return false;
+			return FString();
 		}
-		for (int32 i = 0; i < Name.Len(); ++i)
+		FString Path(Dll);
+		Path.ReplaceInline(TEXT("\\"), TEXT("/"));
+		return FPaths::GetPath(FPaths::GetPath(FPaths::GetPath(Path))) / TEXT("Thumbnails");
+	}
+
+	const FString& Folder()
+	{
+		static bool bLooked = false;
+		static FString Found;
+		if (!bLooked)
 		{
-			const TCHAR C = Name[i];
-			if (!FChar::IsAlnum(C) && C != TEXT('-') && C != TEXT('_') && C != TEXT('.'))
-			{
-				return false;
-			}
+			bLooked = true;
+			Found = FindFolder();
+			// not the path itself: it can hold the user's name
+			UE_LOG(LogEnhancedMapVote, Log, TEXT("thumbnail folder %s"),
+				!Found.IsEmpty() && IFileManager::Get().DirectoryExists(*Found) ? TEXT("found") : TEXT("not there"));
 		}
-		return true;
+		return Found;
+	}
+
+	// The brush for a file that is there, or null when the file is bad.
+	TSharedPtr<FSlateBrush> Check(const FString& Path, const FString& MapName)
+	{
+		const char* Problem = "could not be read";
+		TArray<uint8> Bytes;
+		if (IFileManager::Get().FileSize(*Path) > (int64)ThumbnailRules::MaxPngBytes)
+		{
+			Problem = "file too large";
+		}
+		else if (FFileHelper::LoadFileToArray(Bytes, *Path))
+		{
+			Problem = ThumbnailRules::CheckPng(Bytes.GetData(), Bytes.Num());
+		}
+		if (Problem)
+		{
+			UE_LOG(LogEnhancedMapVote, Warning, TEXT("thumbnail not used: %s (%s)"), *MapName, ANSI_TO_TCHAR(Problem));
+			return nullptr;
+		}
+		UE_LOG(LogEnhancedMapVote, Log, TEXT("thumbnail from file: %s"), *MapName);
+		return MakeShareable(new FFileBrush(Path));
 	}
 }
 
 namespace Thumbnails
 {
+	bool GameHasPicture(const FString& ScreenshotReference)
+	{
+		// "/Game/Some/Texture.Texture" is the file Content/Some/Texture.uasset, loose or inside a mounted pak.
+		// Not FPackageName::DoesPackageExist: it asserts on a malformed name, and this one comes from the server.
+		FString Package = ScreenshotReference;
+		int32 Dot;
+		if (Package.FindChar(TEXT('.'), Dot))
+		{
+			Package = Package.Left(Dot);
+		}
+		if (!Package.StartsWith(TEXT("/Game/")))
+		{
+			return false;
+		}
+		return FPaths::FileExists(FPaths::GameContentDir() / Package.Mid(6) + TEXT(".uasset"));
+	}
+
 	TSharedPtr<FSlateBrush> Load(const FString& MapName)
 	{
-		if (!IsPlainName(MapName))
+		if (!ThumbnailRules::IsSafeMapName(*MapName) || Folder().IsEmpty())
 		{
 			return nullptr;
 		}
-		const FString Path = FPaths::GamePluginsDir() / TEXT("EnhancedMapVote/Thumbnails") / (MapName + TEXT(".png"));
-		// checked here because Slate would retry a missing file every frame
-		if (!FPaths::FileExists(Path))
+		const FString Path = Folder() / (MapName + TEXT(".png"));
+		// a longer path does not fit in the brush's name; a missing file is checked here because Slate would retry it
+		// every frame
+		if (Path.Len() > 1000 || !FPaths::FileExists(Path))
 		{
 			return nullptr;
 		}
-		UE_LOG(LogEnhancedMapVote, Log, TEXT("thumbnail from file: %s"), *MapName);
-		return MakeShareable(new FFileBrush(Path));
+		// each file is read and checked once per game session, not at every vote. Never freed: freeing it when the
+		// DLL unloads would run after the engine has shut down.
+		static TMap<FString, TSharedPtr<FSlateBrush>>& Checked = *new TMap<FString, TSharedPtr<FSlateBrush>>();
+		if (const TSharedPtr<FSlateBrush>* Known = Checked.Find(MapName))
+		{
+			return *Known;
+		}
+		return Checked.Add(MapName, Check(Path, MapName));
 	}
 }

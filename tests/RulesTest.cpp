@@ -1,6 +1,9 @@
-// Offline tests of Rules.h. Run: python -B tests/run_tests.py
+// Offline tests of Rules.h and ThumbnailRules.h. Run: python -B tests/run_tests.py [thumbnail.png ...]
 #include "Rules.h"
+#include "ThumbnailRules.h"
 #include <stdio.h>
+#include <string>
+#include <vector>
 
 static int Checks = 0;
 static int Failures = 0;
@@ -117,13 +120,143 @@ static void Scale()
 	}
 }
 
-int main()
+static void MapNames()
+{
+	using ThumbnailRules::IsSafeMapName;
+	const wchar_t* Good[] = { L"DM-Chill", L"DM-FaceMash-03", L"DM-Erase_B9", L"DM-Deck (fixed)", L"CTF-Face[v2]+",
+		L"DM-A=B{1}", L"DM-100%", L"DM-v1.2", L"Console", L"COMET", L"NULL", L"COMA" };
+	for (const wchar_t* Name : Good)
+	{
+		CHECK(IsSafeMapName(Name));
+	}
+	const wchar_t* Bad[] = { L"", L"..", L"..\\x", L"a/b", L"a\\b", L"C:x", L"a*", L"a?", L"a\"", L"a<", L"a>", L"a|",
+		L"a\nb", L"CON", L"nul", L"Aux", L"PRN", L"COM1", L"lpt9", L"NUL.x", L"CON " };
+	for (const wchar_t* Name : Bad)
+	{
+		CHECK(!IsSafeMapName(Name));
+	}
+	CHECK(IsSafeMapName(std::wstring(128, L'a').c_str()));
+	CHECK(!IsSafeMapName(std::wstring(129, L'a').c_str()));
+}
+
+typedef std::vector<unsigned char> FBytes;
+
+static void AddBigEndian(FBytes& Out, unsigned int V)
+{
+	for (int Shift = 24; Shift >= 0; Shift -= 8)
+	{
+		Out.push_back((unsigned char)(V >> Shift));
+	}
+}
+
+static void AddChunk(FBytes& Out, const char* Type, const FBytes& Body)
+{
+	AddBigEndian(Out, (unsigned int)Body.size());
+	const size_t Start = Out.size();
+	Out.insert(Out.end(), Type, Type + 4);
+	Out.insert(Out.end(), Body.begin(), Body.end());
+	AddBigEndian(Out, ThumbnailRules::Crc32(Out.data() + Start, Out.size() - Start));
+}
+
+// A structurally correct PNG (the pixel data is filler: the check does not decompress it)
+static FBytes Png(unsigned int Width, unsigned int Height, unsigned char Depth = 8, unsigned char Color = 2,
+	unsigned char Interlace = 0, const char* Extra = nullptr)
+{
+	FBytes Out = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' };
+	FBytes Header;
+	AddBigEndian(Header, Width);
+	AddBigEndian(Header, Height);
+	const unsigned char Rest[] = { Depth, Color, 0, 0, Interlace };
+	Header.insert(Header.end(), Rest, Rest + 5);
+	AddChunk(Out, "IHDR", Header);
+	if (Extra)
+	{
+		AddChunk(Out, Extra, FBytes(4, 1));
+	}
+	AddChunk(Out, "IDAT", FBytes(100, 7));
+	AddChunk(Out, "IEND", FBytes());
+	return Out;
+}
+
+static bool Usable(const FBytes& File)
+{
+	return ThumbnailRules::CheckPng(File.data(), File.size()) == nullptr;
+}
+
+static void PngFiles()
+{
+	// the standard check value of this CRC
+	CHECK(ThumbnailRules::Crc32((const unsigned char*)"123456789", 9) == 0xCBF43926u);
+
+	const FBytes Good = Png(512, 256);
+	CHECK(Usable(Good));
+	CHECK(Usable(Png(1024, 1024, 8, 6)));
+	CHECK(Usable(Png(1, 1)));
+	CHECK(Usable(Png(512, 256, 8, 2, 0, "gAMA")));      // extra information a reader may skip
+
+	// cut off anywhere, including inside the closing chunk
+	for (size_t Length = 0; Length < Good.size(); ++Length)
+	{
+		CHECK(!Usable(FBytes(Good.begin(), Good.begin() + Length)));
+	}
+	// any single damaged byte
+	for (size_t i = 0; i < Good.size(); ++i)
+	{
+		FBytes Damaged = Good;
+		Damaged[i] ^= 0x01;
+		CHECK(!Usable(Damaged));
+	}
+	FBytes Longer = Good;
+	Longer.push_back(0);
+	CHECK(!Usable(Longer));
+
+	const unsigned char Jpeg[] = { 0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 'J', 'F', 'I', 'F', 0, 1, 1, 0, 0, 1 };
+	CHECK(!Usable(FBytes(Jpeg, Jpeg + sizeof(Jpeg))));
+	CHECK(!Usable(Png(20000, 20000)));
+	CHECK(!Usable(Png(1025, 16)));
+	CHECK(!Usable(Png(16, 1025)));
+	CHECK(!Usable(Png(0, 16)));
+	CHECK(!Usable(Png(16, 16, 16)));                    // 16 bits per channel
+	CHECK(!Usable(Png(16, 16, 8, 3)));                  // palette
+	CHECK(!Usable(Png(16, 16, 8, 2, 1)));               // interlaced
+	CHECK(!Usable(Png(16, 16, 8, 2, 0, "ABCD")));       // a chunk the reader would have to understand
+	CHECK(!Usable(Png(16, 16, 8, 2, 0, "IHDR")));       // a second header
+}
+
+// Files named on the command line must pass: the real pictures from the extractor
+static void RealFiles(int Count, char** Paths)
+{
+	for (int i = 0; i < Count; ++i)
+	{
+		FILE* File = nullptr;
+		CHECK(fopen_s(&File, Paths[i], "rb") == 0);
+		if (!File)
+		{
+			continue;
+		}
+		FBytes Bytes;
+		int C;
+		while ((C = fgetc(File)) != EOF)
+		{
+			Bytes.push_back((unsigned char)C);
+		}
+		fclose(File);
+		const char* Problem = ThumbnailRules::CheckPng(Bytes.data(), Bytes.size());
+		printf("%s: %s\n", Paths[i], Problem ? Problem : "usable");
+		CHECK(!Problem);
+	}
+}
+
+int main(int ArgCount, char** Args)
 {
 	ChatTypes();
 	ChatGate();
 	DropRule();
 	PictureTiming();
 	Scale();
+	MapNames();
+	PngFiles();
+	RealFiles(ArgCount - 1, Args + 1);
 	printf("%d of %d checks passed\n", Checks - Failures, Checks);
 	return Failures ? 1 : 0;
 }

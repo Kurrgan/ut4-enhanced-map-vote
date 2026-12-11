@@ -1,6 +1,6 @@
-"""Build and run the offline tests of Rules.h. No game needed.
+"""Build and run the offline tests of Rules.h and ThumbnailRules.h. No game needed.
 
-  python -B tests/run_tests.py
+  python -B tests/run_tests.py [thumbnail.png ...]     (the named pictures must pass the plugin's PNG check)
 
 Same compiler as the plugin build (VS2015 toolset, Windows 8.1 SDK). Output stays in the git-ignored build/tests/.
 """
@@ -25,7 +25,7 @@ def main():
                 % (include, out, exe, source))
     if subprocess.call(['cmd', '/c', bat]):
         sys.exit('test build failed')
-    sys.exit(subprocess.call([exe]))
+    sys.exit(subprocess.call([exe] + sys.argv[1:]))
 
 
 if __name__ == '__main__':

@@ -1,5 +1,5 @@
 // Map pictures shipped with the plugin, for maps whose pak the player does not have:
-// <game>/Plugins/EnhancedMapVote/Thumbnails/<MapName>.png
+// <plugin folder>/Thumbnails/<MapName>.png
 #pragma once
 
 #include "CoreMinimal.h"
@@ -7,6 +7,9 @@
 
 namespace Thumbnails
 {
-	// A brush that draws the map's picture, or null when there is no file for it.
+	// True when the picture the game would show (the map's MapScreenshotReference) is on this PC, loaded yet or not.
+	bool GameHasPicture(const FString& ScreenshotReference);
+
+	// A brush that draws the map's picture, or null when there is no usable file for it.
 	TSharedPtr<FSlateBrush> Load(const FString& MapName);
 }

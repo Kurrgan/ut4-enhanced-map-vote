@@ -4,18 +4,19 @@ Branch `thumbnails`. Fixes for an edge-case review of the shipped-thumbnail proo
 agent reading our code and the source mirror). The review ran nothing in game. Its crash findings were spot-checked in
 `PngImageWrapper.cpp` of the mirror (header read with no `setjmp`; UT builds Shipping with checks on).
 
-Status marks: **[done]** finished and verified, **[next]** the next step, **[todo]** not started.
+Status marks: **[done]** finished and verified, **[built]** written and checked offline, not yet seen in game,
+**[next]** the next step, **[todo]** not started.
 
 ## Progress
 
 | Step | What | Status |
 |---|---|---|
-| 1 | Reject bad image files before Slate sees them (crashes, every-frame retry) | [next] |
-| 2 | Find the `Thumbnails` folder from the plugin's own DLL | [todo] |
-| 3 | Never show our picture for a map the player has | [todo] |
-| 4 | Accept every legal map name | [todo] |
-| 5 | Extractor: pair each map with its own screenshot, report duplicates | [todo] |
-| 6 | Test client run | [todo] |
+| 1 | Reject bad image files before Slate sees them (crashes, every-frame retry) | [built] |
+| 2 | Find the `Thumbnails` folder from the plugin's own DLL | [built] |
+| 3 | Never show our picture for a map the player has | [built] |
+| 4 | Accept every legal map name | [built] |
+| 5 | Extractor: pair each map with its own screenshot, report duplicates | [done] |
+| 6 | Test client run | [next] |
 
 ## Step 1: check every PNG before using it
 
@@ -57,9 +58,12 @@ folder's existence once, not its path (it can hold the user's name).
 **Problem:** we use our file whenever the game's texture is not there *yet*. With a full set shipped, maps the player
 has could show our picture first and then swap.
 
-**Change:** read the map info's `MapScreenshotReference` by reflection. If that package exists on this PC
-(`FPackageName::DoesPackageExist`, to be confirmed as exported by the client), use only the game's texture: name tile
-until it loads, then the redraw that already exists. Use our file only when the package is absent.
+**Change:** read the map info's `MapScreenshotReference` by reflection. If that texture's `.uasset` file exists on
+this PC (loose or in a mounted pak), use only the game's texture: name tile until it loads, then the redraw that
+already exists. Use our file only when it is absent.
+
+Changed from the first plan: not `FPackageName::DoesPackageExist`. The client exports it, but per the mirror it hits
+a `verify`/`ensure` on a malformed name, and this string comes from the server.
 
 ## Step 4: accept every legal map name
 
@@ -115,4 +119,10 @@ Collect the hub's map paks and extract them; make `release/make_zip.py` include 
 
 ## Log
 
-- 2026-12-10: review done, plan written. No code changed yet.
+- 2026-12-10: review done, plan written.
+- 2026-12-10: steps 1 to 5 written. Offline tests 433 of 433 (checks in `ThumbnailRules.h`; every cut length and every
+  single damaged byte of a test PNG is rejected; the three extracted pictures pass). The plugin builds (DLL in
+  `build/stage-thumbnails`, not yet installed in the test client). Extractor on the four sample paks: three PNGs byte
+  identical to the proof of concept, Erase B9 skipped; a copied pak is reported as a duplicate and a stray PNG as old.
+- Each picture file is now read and checked once per game session; with a full set that all happens when the first
+  vote window is built. Watch for a hitch (with the stutter item above).

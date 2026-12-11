@@ -915,11 +915,17 @@ const FSlateBrush* SMapVoteWindow::ScreenshotBrush(const FMapVoteEntry& Entry)
 	UObject* Tex = Entry.Screenshot.Get();
 	if (!Tex)
 	{
-		// no map pak: our own picture, if we ship one (a missing one is remembered as null)
+		// no map pak: our own picture, if we ship one (a missing one is remembered as null). With the pak, the name
+		// tile shows until the game's picture has loaded.
 		TSharedPtr<FSlateBrush>* Known = FileBrushes.Find(Entry.Package);
 		if (!Known)
 		{
-			Known = &FileBrushes.Add(Entry.Package, Thumbnails::Load(Entry.ShortName));
+			TSharedPtr<FSlateBrush> Ours;
+			if (!Thumbnails::GameHasPicture(Entry.ScreenshotRef))
+			{
+				Ours = Thumbnails::Load(Entry.ShortName);
+			}
+			Known = &FileBrushes.Add(Entry.Package, Ours);
 		}
 		return Known->Get();
 	}

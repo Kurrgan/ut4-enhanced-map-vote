@@ -32,7 +32,8 @@ struct FMapVoteEntry
 	FString Package;                // /Game/.../DM-Chill
 	FString ShortName;              // DM-Chill
 	int32 Votes = 0;
-	TWeakObjectPtr<UObject> Screenshot;  // UTexture2D, set when the map's pak is present
+	TWeakObjectPtr<UObject> Screenshot;  // UTexture2D, set when the map's pak is present and it has loaded
+	FString ScreenshotRef;          // where the game loads that picture from
 };
 
 DECLARE_DELEGATE_OneParam(FOnMapVoteChosen, const FString& /*Package*/);

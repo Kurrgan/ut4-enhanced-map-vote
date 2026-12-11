@@ -186,6 +186,7 @@ private:
 				}
 				E.Votes = FMath::Max(ReadInt(Info, TEXT("VoteCount")), 0);
 				E.Screenshot = ReadObject(Info, TEXT("MapScreenshot"));
+				E.ScreenshotRef = ReadString(Info, TEXT("MapScreenshotReference"));
 				Entries.Add(E);
 			}
 			Window->Update(Entries, ReadInt(GameState, TEXT("VoteTimer")), MyVote);
