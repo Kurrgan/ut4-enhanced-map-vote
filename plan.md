@@ -394,3 +394,9 @@ default; the three samples are about 29% smaller than at 512, so about 25 MB for
   after the vote started, with all 22 maps already there, so the slow-arrival case was **not** exercised. The wait
   before any vote menu is the stock end-of-match sequence (53 s with a bot, 43 s without). Installed game unchanged.
 - Version stays 0.3.0 in the source: the user is not done with this version yet; no new release built.
+
+## Release 0.3.1 (2026-12-10, from `main`)
+- Favorite button: a star on a gold button at 65% (user chose it from mockups), replaces the asterisk. Two pictures
+  ship in `Icons/`. Passed in the test client, thumbnails and compact list (user: "looks good").
+- First release marked Latest since 0.2.4; also holds everything under "After 0.3.0". `thumbnails` merged into `main`.
+- The released DLL (rebuilt after the version change) was not run in a game.

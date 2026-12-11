@@ -1,4 +1,4 @@
-EnhancedMapVote 0.3.0
+EnhancedMapVote 0.3.1
 =====================
 
 A replacement for the end-of-match map vote window in Unreal Tournament 4.

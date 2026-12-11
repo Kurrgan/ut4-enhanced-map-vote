@@ -16,7 +16,7 @@ each vote has the same weight. Players without the plugin continue to see the or
 - Pictures for maps that you have not downloaded, from the `Thumbnails` folder in the release zip. If you have a
   map, the window shows the map's own picture.
 - In the final round, the window always shows the view with map pictures
-- A `*` button on each map that puts the map at the start of the list
+- A star button on each map that puts the map at the start of the list
 - A chat column with the recent chat and a box to type in. In team games, a `Team` button sends a line to your team
   only.
 - Player names in the color of their team, or green in games without teams
@@ -45,7 +45,7 @@ The plugin includes a DLL (a program file) that runs inside the game. Install it
 SHA256 values (file fingerprints) are in the release notes. You can compare them with your files.
 
 1. Close the game.
-2. Download `EnhancedMapVote-0.2.4.zip` from the [releases page](../../releases).
+2. Download `EnhancedMapVote-0.3.1.zip` from the [releases page](../../releases).
 3. Extract the zip into the `UnrealTournament\Plugins` folder of the game. The default location is
    `C:\Program Files\UnrealTournament\UnrealTournament\Plugins`.
 4. Make sure that the file `Plugins\EnhancedMapVote\EnhancedMapVote.uplugin` exists.
@@ -55,19 +55,16 @@ To remove the plugin, close the game and delete the `Plugins\EnhancedMapVote` fo
 
 ## Status
 
-Version 0.2.4 fixes these problems:
+Version 0.3.1 has these changes since 0.2.4:
 
-- In modes with instant replay, the window sometimes did not open for the vote.
-- The window covered the game's message boxes and notices.
-- Escape did not close the window.
-- While the window was open, the console did not show your command history.
-- A player's chat line that held `<UT.` was hidden.
-- Some map pictures did not appear when they finished loading late.
-- In modes with instant replay, the player list showed an extra spectator named `Player`.
-- The plugin searched the game's objects much more often than it needed to.
+- Pictures for maps that you have not downloaded
+- Map names in an off-white color that is easier to read
+- A star button for favorite maps in place of the `*` button
+- The chat keeps following new lines after a long message
+- The window no longer waits for the whole map list before it opens
 
-It passed tests in a separate copy of the game and on a public hub on 2026-12-09. [`plan.md`](plan.md) holds the
-work notes.
+The star button passed a test in a separate copy of the game on 2026-12-10. The earlier opening of the window is not
+yet tested with a long map list. [`plan.md`](plan.md) holds the work notes.
 
 ## Build
 
