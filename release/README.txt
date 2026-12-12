@@ -1,40 +1,57 @@
 EnhancedMapVote 0.3.1
 =====================
 
-A replacement for the end-of-match map vote window in Unreal Tournament 4.
+A replacement for the end-of-match map vote window in Unreal Tournament 4. It has a
+search box, favorite maps and map pictures. It runs only on your own computer, and the
+server needs nothing. Your vote is sent the normal way and counts the same as everyone
+else's. Players without the plugin keep the normal window.
 
-  * Sized to your resolution. It fills a 16:9 screen; other screen shapes keep a free
-    strip below or to the right.
-  * Search box: type part of a map name. Capitals and punctuation do not matter, and
-    letters in order also match (for example "fce" finds Face). The console key (the
-    backtick) does not type into the box.
-  * Maps that already have votes are listed at the top, with their vote counts. In the
-    thumbnail view, these maps show as pictures too.
-  * Thumbnails (the first view you see), or compact columns (button next to the search
-    box). In the final round, when only three maps remain, the window always shows
-    thumbnails. Your saved choice comes back at the next vote.
+
+Search
+------
+A hub can have hundreds of maps. The search box at the top finds a map as you type.
+
+  * Type any part of a map name. The list narrows with each letter.
+  * Capitals and punctuation do not matter.
+  * Letters in order also match. For example, "fce" finds Face.
+  * The results come in three groups: names that start with what you typed, names that
+    contain it, and names that have your letters in order. Each group is in alphabetical
+    order, and your favorites come first inside each group.
+  * The console key (the backtick) does not type into the box.
+
+
+Favorites
+---------
+Click the star on a map to make it a favorite. A favorite has a gold star button, and
+the other maps have a dim one. Your favorites are listed first, also in the search
+results. They are saved, so they are there at the next vote and the next game. A
+favorite is kept even when the server does not have that map.
+
+
+Thumbnails
+----------
+The window shows a picture for each map. The button next to the search box switches to
+a compact list in columns. Your choice is saved.
+
+  * Maps that have votes are listed at the top, with their pictures and vote counts.
   * Pictures for maps you have not downloaded: the zip includes pictures of many
     community maps. If you have a map, its own picture is shown.
-  * Star the maps you like (the star button): they are listed first.
-  * Your view choice and stars are remembered. If you saved the compact list before,
-    the window keeps it.
+  * In the final round, when only three maps remain, the window always shows pictures.
+
+
+More features
+-------------
+  * Sized to your resolution. It fills a 16:9 screen, and other screen shapes keep a
+    free strip below or to the right.
   * Chat on the right: the recent chat, and a box to type in (press Enter). In team
     games a "Team" button sends to your team only. Names are in team colors, or green
-    without teams. The server's welcome text (MOTD) is not shown here. "Hide chat" gives
-    the space to the maps and counts new lines.
+    without teams. The server's welcome text (MOTD) is not shown here.
   * A player list next to the chat, grouped by team in team games, with (admin) and
-    (spec) marks. It hides with the chat.
-  * "Close" or the Escape key shows the normal window instead. To get this window
-    back, close the normal one too, then use MAP VOTE in the game menu.
-
-If you send chat lines too quickly, the game drops them without a message (the normal
-chat does the same). Wait a few seconds. A line starting with "/" is sent as chat, not
-run as a command.
-
-It runs only on your own computer. The server needs nothing. Your vote is sent the
-normal way and counts the same as everyone else's. Players without the plugin keep the
-normal window.
-
+    (spec) marks.
+  * "Hide chat" hides the chat and the player list, gives the space to the maps, and
+    counts new chat lines.
+  * "Close" or the Escape key shows the normal window instead.
+  * The MAP VOTE button in the game menu brings this window back, over the normal one.
 
 Requirements
 ------------
@@ -49,7 +66,7 @@ Install
 
        C:\Program Files\UnrealTournament\UnrealTournament\Plugins\
 
-   Windows may ask for administrator permission.
+   Windows can ask for administrator permission.
 3. Check that this file now exists:
 
        ...\UnrealTournament\Plugins\EnhancedMapVote\EnhancedMapVote.uplugin
@@ -90,6 +107,6 @@ To check it, run this in PowerShell, with your own path:
 Reporting problems
 ------------------
 Say what you did, what you saw, and send a screenshot if you can. The game log is in
-Documents\UnrealTournament\Saved\Logs\UnrealTournament.log; its EnhancedMapVote lines are
+Documents\UnrealTournament\Saved\Logs\UnrealTournament.log. Its EnhancedMapVote lines are
 the useful ones. The log can hold personal details, so share it only with someone you
 trust.
