@@ -64,7 +64,7 @@ Version 0.3.1 has these changes since 0.2.4:
 - The window no longer waits for the whole map list before it opens
 
 The star button passed a test in a separate copy of the game on 2026-12-10. The earlier opening of the window is not
-yet tested with a long map list. [`plan.md`](plan.md) holds the work notes.
+yet tested with a long map list. [`plan.md`](plan.md) describes how the plugin works.
 
 ## License
 
