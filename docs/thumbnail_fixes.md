@@ -1,8 +1,8 @@
 # Thumbnail fixes: plan and progress
 
 Branch `thumbnails`. Fixes for an edge-case review of the shipped-thumbnail proof of concept (2026-12-10, an Opus
-agent reading our code and the source mirror). The review ran nothing in game. Its crash findings were spot-checked in
-`PngImageWrapper.cpp` of the mirror (header read with no `setjmp`; UT builds Shipping with checks on).
+agent reading our code). The review ran nothing in game. Its crash findings were spot-checked in
+the engine's `PngImageWrapper.cpp` (header read with no `setjmp`; UT builds Shipping with checks on).
 
 Status marks: **[done]** finished and verified, **[built]** written and checked offline, not yet seen in game,
 **[next]** the next step, **[todo]** not started.
@@ -38,7 +38,7 @@ The file passes only if all of these hold:
 - `IEND` is the last thing in the file.
 
 **Not covered:** a file with correct CRCs but nonsense compressed data. It cannot happen by accident (damage breaks the
-CRC), and per the mirror the engine fails without crashing, though it retries every frame.
+CRC), and per the engine code the engine fails without crashing, though it retries every frame.
 
 **Offline test** (`tests/RulesTest.cpp`): the three extracted PNGs pass. These fail: empty file, only the signature,
 cut in the middle, cut inside `IEND`, one flipped byte in `IHDR` and one in `IDAT`, a JPG renamed to `.png`, a
@@ -62,7 +62,7 @@ has could show our picture first and then swap.
 this PC (loose or in a mounted pak), use only the game's texture: name tile until it loads, then the redraw that
 already exists. Use our file only when it is absent.
 
-Changed from the first plan: not `FPackageName::DoesPackageExist`. The client exports it, but per the mirror it hits
+Changed from the first plan: not `FPackageName::DoesPackageExist`. The client exports it, but per the engine code it hits
 a `verify`/`ensure` on a malformed name, and this string comes from the server.
 
 ## Step 4: accept every legal map name

@@ -8,7 +8,7 @@
 
 namespace Rules
 {
-	// ChatDestinations in the mirror's UTATypes.h
+	// ChatDestinations in UT's UTATypes.h
 	static const wchar_t* const ChatTypes[] = {
 		L"CHAT_Local", L"CHAT_Team", L"CHAT_System", L"CHAT_MOTD", L"CHAT_Whisper",
 		L"CHAT_Lobby", L"CHAT_Global", L"CHAT_Match", L"CHAT_Friends", L"CHAT_Instance",

@@ -2,3 +2,5 @@
 *.pdb
 *.dll
 
+docs/build-info.md
+docs/handoff.md

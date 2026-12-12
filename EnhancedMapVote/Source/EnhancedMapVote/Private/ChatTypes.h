@@ -7,8 +7,8 @@
 
 class UUTLocalPlayer;  // only passed through; never dereferenced
 
-// UT's chat message, copied from the mirror (UnrealTournament/Public/UTLocalPlayer.h). It is a plain C++ class that
-// reflection cannot describe, so this layout was checked against the shipped client (build 3525360): the function
+// UT's chat message (UnrealTournament/Public/UTLocalPlayer.h). It is a plain C++ class that reflection cannot
+// describe, so this layout was checked against the shipped client (build 3525360): the function
 // that builds it allocates 0x50 bytes and stores each field at the offset asserted below (library
 // docs/plugin-workflow.md). We only read these objects; the game creates and frees them.
 class FStoredChatMessage : public TSharedFromThis<FStoredChatMessage>

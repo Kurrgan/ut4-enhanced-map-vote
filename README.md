@@ -66,28 +66,6 @@ Version 0.3.1 has these changes since 0.2.4:
 The star button passed a test in a separate copy of the game on 2026-12-10. The earlier opening of the window is not
 yet tested with a long map list. [`plan.md`](plan.md) holds the work notes.
 
-## Build
-
-The source code is in the `EnhancedMapVote` folder. This repository does not contain the build script. The script is
-`tools/ut4sdk/build_plugin.py` in a separate, private repository.
-
-The build needs these items:
-
-- A local copy of the public Unreal Tournament source mirror (an unofficial copy of the source code)
-- Visual Studio 2017 with the v140 toolset
-- An installed copy of the game
-
-1. Run the build script from the root folder of this repository. Replace `<library>` and `<mirror>` with your folder
-   paths.
-
-   ```
-   python -B <library>/tools/ut4sdk/build_plugin.py --mirror <mirror> --game "C:\Program Files\UnrealTournament"
-       --plugin EnhancedMapVote --out build/stage --deps Core,CoreUObject,SlateCore,Slate,InputCore,Json
-   ```
-
-   Type the command on one line.
-2. Run `python -B release/make_zip.py`. It writes the zip file to the `build/release` folder.
-
 ## License
 
 This repository uses the MIT license. Read [`LICENSE`](LICENSE). The license covers the files in this repository. It

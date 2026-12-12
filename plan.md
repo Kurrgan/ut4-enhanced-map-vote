@@ -11,8 +11,7 @@ not been tried on a hub. Versions use three numbers from 0.2.0 on; the first rel
 **Next step: hub trial (user).** 0.2.1 (one `Close` button, `MAP VOTE` reopens our window) passed in the test client
 and is the current release. Open request: thumbnails for nominated maps in thumbnail view.
 
-**0.2.4 (2026-12-09):** fixes for an outside review of 0.2.3, passed in the test client and on a hub. See
-`docs/review-fixes-findings.md`.
+**0.2.4 (2026-12-09):** fixes for an outside review of 0.2.3, passed in the test client and on a hub.
 
 ## Goal (from the user)
 
@@ -25,8 +24,7 @@ paks, so most thumbnails are black, and finding one map among many is slow. The 
 4. a way back to the stock window: **Close** (user, 2026-12-05; it replaces the earlier `Classic vote` button).
 
 **Hard rule:** it must not conflict with players who don't have the plugin, and every vote counts the same.
-The official Epic UT source is not available (user, 2026-12-03); we build against the public mirror, corrected
-against the shipped client.
+Everything the plugin relies on is checked against the shipped client.
 
 ## Design (as built)
 
@@ -51,11 +49,6 @@ against the shipped client.
 Source: `EnhancedMapVote/Source/EnhancedMapVote/Private/` (`EnhancedMapVoteModule.cpp` takeover and feeding,
 `MapVoteGame.*` reflection and exports, `SMapVoteWindow.*` the window, `ChatFeed.*` and `ChatTypes.h` the chat,
 `MapVoteSettings.*` saved options).
-Build: the library's `tools/ut4sdk/build_plugin.py` (see its `docs/plugin-workflow.md`):
-```
-python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C:\Program Files\UnrealTournament"
-    --plugin EnhancedMapVote --out build/stage --deps Core,CoreUObject,SlateCore,Slate,InputCore,Json
-```
 
 ## Stages
 
@@ -63,9 +56,6 @@ python -B <library>/tools/ut4sdk/build_plugin.py --mirror D:\UT4Mirror --game "C
 
 - [done] Read NetcodePlus for patterns; dumped client exports and the imports of working client plugins.
 - [done] Visual Studio 2017 Community with the v140 toolset and the Windows 8.1 and 10 SDKs (installed by the user).
-- [done] Mirror `JimmieKJ/unrealTournament` `clean-master` (4.15 CL 3228288) at `D:\UT4Mirror`. Its dependency
-  download is gone (Epic's CDN answers 403), so the planned engine build was replaced by compiling directly against
-  mirror headers.
 - [done] Kit in the library's `tools/ut4sdk/`: `pe_symbols.py`, `stub_uht.py`, `build_plugin.py`,
   `vtable_dump.py`.
 - [done] Module manifest: optional for client plugins. A module API version resource (`RCDATA 191`, "3525109") is
@@ -122,8 +112,8 @@ names, commit, push, `gh release create`. The older MapVotePlus notes below are 
 - [done] `python -B release/make_zip.py` writes `build/release/MapVotePlus-0.1.zip` (uplugin, the tested DLL,
   `README.txt` from `release/` with the DLL's SHA256). Not yet installed from the zip anywhere.
 - [done] The DLL no longer records the project or debug-file paths (EnhancedMapVote build).
-- [done 2026-12-06] Mirror header folder paths are gone from the DLL (`/d1trimfile` in the build kit; checked: no drive
-  letter or mirror name left). Not yet in a release zip.
+- [done 2026-12-06] Local header folder paths are gone from the DLL (`/d1trimfile` in the build kit; checked: no drive
+  letter left). Not yet in a release zip.
 
 ## Full screen, scaling, saved options [tested in the test client 2026-12-03; hub trial next]
 
@@ -139,7 +129,7 @@ were not reported.
 - Built: full-screen opaque panel in an engine `SDPIScaler` (size checked at startup), columns ordered left to
   right, one persistent scroll box (the old code made a new one on each vote change), star buttons, saved
   `Thumbnails` and `Favorites` in `Mod.ini` `[EnhancedMapVote]` (`FPaths::GeneratedConfigDir()`, as NetcodePlus).
-- The build now records no project or PDB paths in the DLL (mirror header paths remain).
+- The build now records no project or PDB paths in the DLL (some header folder paths remained).
 - [done] Test client (user): full screen at 1080p, 1440p and 4K looks good; stars turn gold and move first without
   voting; search; the list holds its position when starring; Classic.
 - **Bug found and fixed:** stars after the first were lost on restart. We joined them with `|`, which the engine's
@@ -167,8 +157,8 @@ Requested by the user, approved plan. Client only, no function hooks.
 - **Known limit:** `MAP VOTE` while the stock window is still open does nothing in stock code, so there is nothing to
   notice. The player closes the stock window first.
 - **Static checks:** builds; the only new imports are `FSlateApplication::GetInteractiveTopLevelWindows` and
-  `SWidget::GetType`; `SMapVoteWindow` vtable 66 slots; the client's `FChildren` tables have the slot order of the
-  mirror header. `ClientHideMapVote` is no longer resolved. DLL SHA256 `59C3507F...FA23143`.
+  `SWidget::GetType`; `SMapVoteWindow` vtable 66 slots; the client's `FChildren` tables have the slot order the
+  code expects. `ClientHideMapVote` is no longer resolved. DLL SHA256 `59C3507F...FA23143`.
 - [done] Test client, two rounds (client `20261205-095826`, server `emv-close1`, DLL `59C3507F...FA23143`; receipts
   `seq-emv-close-round1-` and `-round2-20261205-*`). User: no `Classic vote` button; `Close` leaves the stock window;
   closing it and then `MAP VOTE` brings both back, repeated; the known-limit case behaves as described. Round 1:
@@ -343,7 +333,7 @@ fine for now and may be tweaked later (user).
   SHA256 `4F1A5C22...B9769273`, DLL `5A25E63A...FDA1E1413`). Tag `v0.2.3`, GitHub release (user asked).
 
 ## Release 0.2.4 (2026-12-09)
-- Review fixes (`docs/review-fixes-findings.md`), passed in the test client and on a hub (user). The temporary log
+- Review fixes, passed in the test client and on a hub (user). The temporary log
   lines were removed after the hub test; that build passed the static checks and offline tests, and the user has since
   run it and reports it works (2026-12-10).
   `build/release/EnhancedMapVote-0.2.4.zip` (zip SHA256 `FEAE033F...252A39FA`, DLL `A593C0E1...E3FE6D98`).

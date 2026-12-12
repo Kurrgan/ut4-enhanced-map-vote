@@ -1,10 +1,10 @@
 # How the map list arrives, and how thumbnails load (2026-12-11)
 
 These notes come from a hub test of 0.3.1 (255 maps), a screen recording of it, a read of the plugin code, and a read of
-the stock vote dialog in the public source mirror. No code was changed. Each fact is marked as one of these:
+the stock vote dialog's code. No code was changed. Each fact is marked as one of these:
 
 - [seen]: seen in the recording or in a test.
-- [code]: read in the plugin code or in the mirror.
+- [code]: read in the plugin code or in the stock dialog code.
 - [inferred]: a conclusion that no test has confirmed.
 
 ## Decision
@@ -27,7 +27,7 @@ are in the section "Options for the wait" if the question comes back.
 ## The stock window does not stream
 
 - The stock dialog (`SUTMapVoteDialog`) builds its map list only when `IsMapVoteListReplicationCompleted()` is true.
-  Until then, its map area stays empty. It builds every map in one step. [code, mirror]
+  Until then, its map area stays empty. It builds every map in one step. [code]
 - The recording agrees: the stock window shows an empty black map area while the list arrives. [seen]
 - So the stock window waits the same 3 seconds. It only hides the wait behind an empty box.
 - A comment in `EnhancedMapVoteModule.cpp`, in the block that decides when to open ("fill it in as the maps come, as
